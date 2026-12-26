@@ -21,13 +21,14 @@ fi
 
 case "$1" in
   start)
-	if [ $ENABLE_SCRIPTS == 1 ]
+	if [ "$ENABLE_SCRIPTS" = "1" ]
 	then
-		echo "Starting scripts in /user/script"
+		echo "Starting scripts in /user/scripts"
 		for i in /user/scripts/*.sh
 		do
+			[ -f "$i" ] || continue
 			echo -n "Starting $i.."
-			$i &
+			"$i" &
 			echo "Done!"
 		done
 	fi
@@ -35,11 +36,12 @@ case "$1" in
   stop)
 	for i in /user/scripts/*.sh
 	do
-		echo $i
-		for j in `ps | grep $i | awk '{ print $1 }'`
+		[ -f "$i" ] || continue
+		echo "$i"
+		for j in $(ps | grep -F "$i" | grep -v grep | awk '{ print $1 }')
 		do
-			echo "Killining $j"
-			kill $j
+			echo "Killing $j"
+			kill "$j" 2>/dev/null
 		done
 	done
 	;;

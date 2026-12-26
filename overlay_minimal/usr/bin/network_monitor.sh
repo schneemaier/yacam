@@ -8,7 +8,8 @@ NOTCONNECTEDSECONDS=0
 while true
 do
 	sleep 5
-	if [[ `cat /sys/class/net/wlan0/carrier` -eq "0" ]]
+	CARRIER=$(cat /sys/class/net/wlan0/carrier 2>/dev/null || echo "0")
+	if [ "$CARRIER" != "1" ]
 	then
 		# Not connected
 		NOTCONNECTEDSECONDS=$((NOTCONNECTEDSECONDS+5))
@@ -16,8 +17,8 @@ do
 		# Connected
 		NOTCONNECTEDSECONDS=0
 	fi
-	echo $NOTCONNECTEDSECONDS
-	if [[ $NOTCONNECTEDSECONDS -gt 300 ]]
+	echo "$NOTCONNECTEDSECONDS"
+	if [ "$NOTCONNECTEDSECONDS" -gt 300 ]
 	then
 		echo "Time for reboot"
 		reboot

@@ -20,7 +20,7 @@ Content-type: text/html
           <div></div>
           <table style='width:100%'>
             <tr>
-              <td style='white-space:nowrap;align:left'>Wifi PSK:</td>
+              <td style='white-space:nowrap;align:left'>Wifi SSID:</td>
               <td><input type='text' name='WIFINAME' value='$NETNAME' placeholder=''></td>
             </tr>
             <tr>
@@ -32,17 +32,17 @@ Content-type: text/html
               <td><select id='WHIDDEN' name='WHIDDEN'>
                 <option value='0'$HID0>Disabled</option>
                 <option value='1'$HID1>Enabled</option>
-	      </td>
+              </select></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'>Use Assigned MAC:</td>
               <td><select id='WWIFIMAC' name='WWIFIMAC'>
                 <option value='0'$WMC0>Disabled</option>
                 <option value='1'$WMC1>Enabled</option>
-              </td>
+              </select></td>
             </tr>
           </table>
-          <p><button class='button bred' type='submit' name='SUBMIT'>Submit</button>
+          <p><button class='button bred' type='submit' name='SUBMIT'>Submit</button></p>
         </form>
       <p></p>
     </div>

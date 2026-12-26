@@ -43,14 +43,14 @@ Content-type: text/html
               <td><select id='WHIDDEN' name='WHIDDEN'>
                 <option value='0'$HID0>Disabled</option>
                 <option value='1'$HID1>Enabled</option>
-              </td>
+              </select></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'>Use Assigned MAC:</td>
               <td><select id='WWIFIMAC' name='WWIFIMAC'>
                 <option value='0'$WMC0>Disabled</option>
                 <option value='1'$WMC1>Enabled</option>
-              </td>
+              </select></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'>NTP Server:</td>
@@ -68,7 +68,7 @@ Content-type: text/html
               <td><select id='NHTTPPROT' name='NHTTPPROT'>
                 <option value='0'$NHP0>Disabled</option>
                 <option value='1'$NHP1>Enabled</option>
-              </select></td
+              </select></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'>Username:</td>
@@ -82,25 +82,25 @@ Content-type: text/html
               <td style='white-space:nowrap;align:left'><h3>Image Settings</h3></td>
             </tr>
             <tr>
-              <td style='white-space:nowrap;align:left'>Flip video verticaly:</td>
+              <td style='white-space:nowrap;align:left'>Flip video vertically:</td>
               <td><select id='NFLIP_VERTICAL' name='NFLIP_VERTICAL'>
                 <option value='0'$NFV0>Disabled</option>
-                <option value='1'$NFH1>Enabled</option>
-              </select></td
+                <option value='1'$NFV1>Enabled</option>
+              </select></td>
             </tr>
             <tr>
-              <td style='white-space:nowrap;align:left'>Flip video horizontaly:</td>
+              <td style='white-space:nowrap;align:left'>Flip video horizontally:</td>
               <td><select id='NFLIP_HORIZONTAL' name='NFLIP_HORIZONTAL'>
                 <option value='0'$NFH0>Disabled</option>
                 <option value='1'$NFH1>Enabled</option>
-              </select></td
+              </select></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'>Enable timestamp:</td>
               <td><select id='NTIMESTAMP' name='NTIMESTAMP'>
                 <option value='0'$NTS0>Disabled</option>
                 <option value='1'$NTS1>Enabled</option>
-              </select></td
+              </select></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'>24 hour time:</td>
@@ -123,14 +123,14 @@ Content-type: text/html
               <td><select id='NAUTONIGHT' name='NAUTONIGHT'>
                 <option value='0'$NAN0>Disabled</option>
                 <option value='1'$NAN1>Enabled</option>
-              </select></td
+              </select></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'>Enable IR LED:</td>
               <td><select id='NIRLED' name='NIRLED'>
                 <option value='0'$NAL0>Disabled</option>
                 <option value='1'$NAL1>Enabled</option>
-              </select></td
+              </select></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'><h3>Enabled Streams</h3></td>
@@ -140,14 +140,14 @@ Content-type: text/html
               <td><select id='NENABLE_MAIN_RTSP' name='NENABLE_MAIN_RTSP'>
                 <option value='0'$NRM0>Disabled</option>
                 <option value='1'$NRM1>Enabled</option>
-              </select></td
+              </select></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'>MJPEG Stream:</td>
               <td><select id='NENABLE_MJPEG' name='NENABLE_MJPEG'>
                 <option value='0'$NM0>Disabled</option>
                 <option value='1'$NM1>Enabled</option>
-              </select></td
+              </select></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'>RTSP Sub Stream:</td>

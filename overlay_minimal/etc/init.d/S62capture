@@ -71,39 +71,56 @@ start_capture() {
 
 
 	DEVICE_COUNT=$((ENABLE_MAIN_RTSP+ENABLE_MJPEG+ENABLE_SUB_RTSP))
+	if [ "$DEVICE_COUNT" -le 0 ]; then
+		logger -s "No video streams enabled. Skipping capture."
+		return 0
+	fi
 	echo "Setting up $DEVICE_COUNT v4l2loopback device(s)"
 	modprobe v4l2loopback devices=$DEVICE_COUNT
 
 	logger -s "Starting video frame capture process"
-	if [ "$ENABLE_LOGGING" == "1" ]; then
+	if [ "$ENABLE_LOGGING" = "1" ]; then
 		/usr/bin/videocapture /tmp/videocapture_settings.json >> /var/log/videocapture.log 2>&1 &
 	else
 		/usr/bin/videocapture /tmp/videocapture_settings.json > /dev/null 2>&1 &
 	fi
 	echo $! > /tmp/videocapture.pid
 
-        # Wait for the videocapture program to initialize the v4l2 device
-        MAX_WAIT=5
-        i=0
-        while [[ -e $(fuser /dev/video$((2+DEVICE_COUNT))) ]]
-        do
-                logger -s "Waiting for initialization of v4l2 device"
-                sleep 1
-                i=`expr $i + 1`
-                if [[ $i -gt $MAX_WAIT ]]
-                then
-                        logger -s "Unable to initialize v4l2 device"
-                        break
-                fi
-        done
+	# Wait for the videocapture program to initialize the last v4l2 device
+	MAX_WAIT=10
+	i=0
+	LAST_DEV="/dev/video$((2+DEVICE_COUNT))"
+	while [ -z "$(fuser "$LAST_DEV" 2>/dev/null)" ]
+	do
+		logger -s "Waiting for initialization of v4l2 device $LAST_DEV"
+		sleep 1
+		i=$((i+1))
+		if [ "$i" -ge "$MAX_WAIT" ]
+		then
+			logger -s "Unable to initialize v4l2 device $LAST_DEV"
+			break
+		fi
+	done
 }
 
 stop_capture() {
 	echo "Stopping capture..."
-	kill `cat /tmp/ffmpegaudio.pid`
-	kill `cat /tmp/videocapture.pid`
-	rm /tmp/ffmpegaudio.pid
-	rm /tmp/videocapture.pid
+	if [ -f /tmp/ffmpegaudio.pid ]; then
+		kill "$(cat /tmp/ffmpegaudio.pid)" 2>/dev/null
+		rm -f /tmp/ffmpegaudio.pid
+	fi
+	if [ -f /tmp/videocapture.pid ]; then
+		VPID=$(cat /tmp/videocapture.pid)
+		kill "$VPID" 2>/dev/null
+		i=0
+		while kill -0 "$VPID" 2>/dev/null && [ "$i" -lt 5 ]; do
+			sleep 1
+			i=$((i+1))
+		done
+		kill -9 "$VPID" 2>/dev/null
+		rm -f /tmp/videocapture.pid
+	fi
+	rmmod v4l2loopback 2>/dev/null || true
 }
 
 case "$1" in

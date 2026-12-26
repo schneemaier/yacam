@@ -98,7 +98,7 @@ upgrade_bootloader() {
 		dd if=$UBOOT_FILE of=/dev/mtdblock0
 
 		# Remove the file to indicate we've done the upgrade
-		rm "/sdcard/$UPGRADE_BOOTLOADER_FILE"
+		rm -f "$UPGRADE_BOOTLOADER_FILE"
 
 		# Set leds back to yellow blink
 		echo "none" > /sys/class/leds/led_blue/trigger

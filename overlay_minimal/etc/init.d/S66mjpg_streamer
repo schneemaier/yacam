@@ -29,17 +29,17 @@ case "$1" in
 		AUTH=""
 		if [ "$ENABLE_AUTH" = "1" ]
 		then
-			AUTH="-c "$USERNAME":"$PASSWORD
+			AUTH="-c ${USERNAME}:${PASSWORD}"
 		fi
-	 	echo -n "Starting mjpg_streamer ($MJPEG_FPS fps): "
-	 	VIDNUM=$((3+$ENABLE_MAIN_RTSP))
+		echo -n "Starting mjpg_streamer ($MJPEG_FPS fps): "
+		VIDNUM=$((3+ENABLE_MAIN_RTSP))
 		mjpg_streamer -i "input_v4l2loopback.so -d /dev/video$VIDNUM --fps $MJPEG_FPS" -o "output_http.so -w /var/wwwmjpg -p $MJPEG_PORT $AUTH" > /dev/null 2>&1 &
-		[ $? == 0 ] && echo "OK" || echo "FAIL"
+		[ $? -eq 0 ] && echo "OK" || echo "FAIL"
 		;;
 	stop)
 		echo -n "Stopping mjpg_streamer: "
-		killall mjpg_streamer
-		[ $? == 0 ] && echo "OK" || echo "FAIL"
+		killall mjpg_streamer 2>/dev/null
+		echo "OK"
 		;;
 	restart|reload)
 		"$0" stop

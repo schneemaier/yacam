@@ -52,27 +52,34 @@ else
 	fi;
 fi;
 
+. /usr/bin/libconf.sh
+
 clear_config_partition() {
-	if [[ "$CLEAR_CONFIG_PARTITION" == "1" ]]; then
+	if [ "$CLEAR_CONFIG_PARTITION" = "1" ]; then
 		echo "Wiping /config"
 		rm -rf /config/overlay/*
 		echo "Wipe complete. Make sure you remove the CLEAR_CONFIG_PARTITION flag."
 	fi
 }
-clear_config_partition
 
 if [ -f "/sdcard/yacam.conf" ]
 then
-	logger -s -t general_init "Copying yacam.conf from sdcard to flash storage"
-	cat /sdcard/yacam.conf >> /etc/yacam.conf
-	logger -s -t general_init "Config copied from sdcard"
+	# Read SD card config first so CLEAR_CONFIG_PARTITION=1 is honored
+	CLEAR_CONFIG_PARTITION=0
+	. /sdcard/yacam.conf
+	clear_config_partition
+	if [ "$CLEAR_CONFIG_PARTITION" != "1" ]; then
+		logger -s -t general_init "Copying yacam.conf from sdcard to flash storage"
+		cat /sdcard/yacam.conf > /etc/yacam.conf
+		logger -s -t general_init "Config copied from sdcard"
+	fi
 fi
 
 # substitue function for yacam.conf upgrade
 cmd() {
   arg=$1
   shift
-  eval "echo \$$arg"
+  eval "printf '%s' \"\$$arg\""
 }
 
 # Create yacam.conf if it does not exists
@@ -85,12 +92,7 @@ if [ -f "/etc/upgraded.fsh" ]
 then
 	logger -s -t general_init "System upgrade, upgrading yacam.conf"
 	# Collect all variables
-	VARLIST=`cat /etc/yacam.conf.orig | while read -r LINE ;\
-		do if [ ${#LINE} != 0 ] ;\
-		then if [ ${LINE:0:1} != "#" ] ;\
-			then echo "$LINE" | awk 'BEGIN { FS = "=" } ; { print $1 }' ;\
-			fi ;\
-		fi ; done | xargs`
+	VARLIST=$(awk -F= '/^[A-Za-z_][A-Za-z0-9_]*=/{print $1}' /etc/yacam.conf.orig)
 	# read factory variables
 	. /etc/yacam.conf.orig
 	# read local setup
@@ -100,22 +102,25 @@ then
 	fi
 	# copy factory config to local config
 	cat /etc/yacam.conf.orig > /etc/yacam.conf
-	# write local config variables to config file
+	# write local config variables to config file safely
 	for VARN in $VARLIST
 	do
-		VARV=`cmd $VARN`
-		if [ `echo $VARV | grep -c " "` != 0 ]
-		then
-			VARV="\""$VARV"\""
-		fi
-		sed -i "/$VARN/c$VARN=$VARV" /etc/yacam.conf
+		VARV=$(cmd "$VARN")
+		case "$VARN" in
+			HOSTNAME|NETNAME|NETPW|NTPSERVER|TIMEZONE|HTTPUSER|HTTPPWD|USERNAME|PASSWORD|AUTONIGHT_PARAMS)
+				set_conf_value /etc/yacam.conf "$VARN" "$VARV" 1
+				;;
+			*)
+				set_conf_value /etc/yacam.conf "$VARN" "$VARV" 0
+				;;
+		esac
 	done
 	logger -s -t general_init "System upgrade, upgrading yacam.conf Completed!"
-	rm /etc/upgraded.fsh
+	rm -f /etc/upgraded.fsh
 fi
 
-#Setup hostname
+# Setup hostname
 . /etc/yacam.conf
-echo $HOSTNAME >> /tmp/hostname
+printf '%s\n' "$HOSTNAME" > /tmp/hostname
 
-logger -s -t general_init "Genral Init done."
+logger -s -t general_init "General Init done."
