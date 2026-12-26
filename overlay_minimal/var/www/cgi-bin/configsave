@@ -30,6 +30,8 @@ NAUTONIGHT=$(get_form_param "$POST_DATA" "NAUTONIGHT")
 NIRLED=$(get_form_param "$POST_DATA" "NIRLED")
 NHOSTNAME=$(get_form_param "$POST_DATA" "NHOSTNAME")
 NENABLE_SCRIPTS=$(get_form_param "$POST_DATA" "NENABLE_SCRIPTS")
+NFPS=$(get_form_param "$POST_DATA" "NFPS")
+NENABLE_AUDIO=$(get_form_param "$POST_DATA" "NENABLE_AUDIO")
 
 echo "Content-type: text/html"
 echo ""
@@ -183,6 +185,30 @@ then
 	RTSPRESTART=1
 	MJPEGRESTART=1
 	echo "      <p>MJPEG updated</p>"
+fi
+if [ -n "$NFPS" ] && [ "$NFPS" != "${FPS:-15}" ]
+then
+	case "$NFPS" in
+		10|15|20|25)
+			set_conf_value /etc/yacam.conf FPS "$NFPS" 0
+			set_conf_value /etc/yacam.conf MJPEG_FPS "$NFPS" 0
+			CAPTURERESTART=1
+			RTSPRESTART=1
+			MJPEGRESTART=1
+			echo "      <p>Frame Rate (FPS) updated to $NFPS</p>"
+			;;
+	esac
+fi
+if [ -n "$NENABLE_AUDIO" ] && [ "$NENABLE_AUDIO" != "${ENABLE_AUDIO:-0}" ]
+then
+	case "$NENABLE_AUDIO" in
+		0|1)
+			set_conf_value /etc/yacam.conf ENABLE_AUDIO "$NENABLE_AUDIO" 0
+			CAPTURERESTART=1
+			RTSPRESTART=1
+			echo "      <p>RTSP Audio updated</p>"
+			;;
+	esac
 fi
 if [ -n "$NENABLE_AUTH" ] && [ "$NENABLE_AUTH" != "$ENABLE_AUTH" ]
 then

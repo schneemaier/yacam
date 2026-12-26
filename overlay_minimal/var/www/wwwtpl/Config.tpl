@@ -156,6 +156,22 @@ Content-type: text/html
                 <option value='1'$NRS1>Enabled</option>
               </select></td>
             </tr>
+            <tr>
+              <td style='white-space:nowrap;align:left'>Frame Rate (FPS):</td>
+              <td><select id='NFPS' name='NFPS'>
+                <option value='10'$NFPS10>10</option>
+                <option value='15'$NFPS15>15</option>
+                <option value='20'$NFPS20>20</option>
+                <option value='25'$NFPS25>25</option>
+              </select></td>
+            </tr>
+            <tr>
+              <td style='white-space:nowrap;align:left'>RTSP Audio:</td>
+              <td><select id='NENABLE_AUDIO' name='NENABLE_AUDIO'>
+                <option value='0'$NEAUD0>Disabled</option>
+                <option value='1'$NEAUD1>Enabled</option>
+              </select></td>
+            </tr>
 
             <tr>
               <td style='white-space:nowrap;align:left'>Stream authentication:</td>

@@ -35,7 +35,7 @@ HTTPPROT=1
 
 # Video capture and audio settings
 
-# Set enable audio (is currently buggy, use at your own risk!)
+# Enable audio on RTSP stream (0 - disable, 1 - enable)
 ENABLE_AUDIO=0
 
 # Video orientation
@@ -48,6 +48,7 @@ TIMESTAMP=1
 TIME_24=1
 
 # Stream source settings
+FPS=15
 MAIN_SOURCE_ID=0
 MAIN_X_RES=1920
 MAIN_Y_RES=1080

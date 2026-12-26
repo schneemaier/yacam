@@ -185,6 +185,36 @@ case $ENABLE_AUTH in
                 ;;
 esac
 
+NFPS10=''
+NFPS15=''
+NFPS20=''
+NFPS25=''
+case "${FPS:-15}" in
+        10)
+                NFPS10=' selected'
+                ;;
+        20)
+                NFPS20=' selected'
+                ;;
+        25)
+                NFPS25=' selected'
+                ;;
+        *)
+                NFPS15=' selected'
+                ;;
+esac
+
+NEAUD0=''
+NEAUD1=''
+case "${ENABLE_AUDIO:-0}" in
+        1)
+                NEAUD1=' selected'
+                ;;
+        *)
+                NEAUD0=' selected'
+                ;;
+esac
+
 set +a
 
 envsubst < /var/www/wwwtpl/Config.tpl

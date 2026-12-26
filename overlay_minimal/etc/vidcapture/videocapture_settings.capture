@@ -14,6 +14,6 @@
     "scaling_enable": 1,
     "scaling_width": $X_RES,
     "scaling_height": $Y_RES,
-    "frame_rate_numerator": 25,
+    "frame_rate_numerator": $FPS,
     "frame_rate_denominator": 1
   },

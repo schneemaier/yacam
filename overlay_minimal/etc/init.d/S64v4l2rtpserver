@@ -24,13 +24,19 @@ start_v4l2rtsp() {
 	if ! ps | grep -wq '[v]4l2rtspserver'; then
 		DEVICES=""
 		VIDNUM=3
+		AUDIO_ATTACHED=0
+		AUDIO_READY=0
+		if [ "$ENABLE_AUDIO" = "1" ] && grep -qE "RUNNING|PREPARED" /proc/asound/card0/pcm0p/sub0/status 2>/dev/null; then
+			AUDIO_READY=1
+		fi
 		# Loop through devices to see if they're enabled and add them to rtspserver options
 		if [ "$ENABLE_MAIN_RTSP" = "1" ]
 		then
 			DEVICES="/dev/video$VIDNUM"
-			if [ "$ENABLE_AUDIO" = "1" ]
+			if [ "$AUDIO_READY" = "1" ] && [ "$AUDIO_ATTACHED" = "0" ]
 			then
-				DEVICES="${DEVICES},hw:0,1"
+				DEVICES="${DEVICES},hw:0,1,0"
+				AUDIO_ATTACHED=1
 			fi
 			VIDNUM=$((VIDNUM+1))
 		fi
@@ -41,19 +47,24 @@ start_v4l2rtsp() {
 		if [ "$ENABLE_SUB_RTSP" = "1" ]
 		then
 			DEVICES="$DEVICES /dev/video$VIDNUM"
-			if [ "$ENABLE_AUDIO" = "1" ]; then
-				DEVICES="${DEVICES},hw:0,1"
+			if [ "$AUDIO_READY" = "1" ] && [ "$AUDIO_ATTACHED" = "0" ]; then
+				DEVICES="${DEVICES},hw:0,1,0"
+				AUDIO_ATTACHED=1
 			fi
 		fi
 		if [ -z "$DEVICES" ]; then
 			echo "No RTSP devices enabled"
 			return 0
 		fi
-		logger -s "Starting v4l2rtspserver"
+		logger -s "Starting v4l2rtspserver ($DEVICES)"
+		RTSP_LOG="/dev/null"
+		if [ "$ENABLE_LOGGING" = "1" ]; then
+			RTSP_LOG="/var/log/v4l2rtspserver.log"
+		fi
 		if [ "$ENABLE_AUTH" = "1" ]; then
-			/usr/bin/v4l2rtspserver -U "${USERNAME}:${PASSWORD}" -A 48000 -C 1 -a S16_LE -l 1 $DEVICES > /dev/null 2>&1 &
+			/usr/bin/v4l2rtspserver -U "${USERNAME}:${PASSWORD}" -A 16000 -C 1 -a S16_LE -l 0 $DEVICES >> "$RTSP_LOG" 2>&1 &
 		else
-			/usr/bin/v4l2rtspserver -A 48000 -C 1 -a S16_LE -l 1 $DEVICES > /dev/null 2>&1 &
+			/usr/bin/v4l2rtspserver -A 16000 -C 1 -a S16_LE -l 0 $DEVICES >> "$RTSP_LOG" 2>&1 &
 		fi
 	fi
 

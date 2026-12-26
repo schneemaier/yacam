@@ -17,7 +17,11 @@ start_settings() {
 
 	if [ -f /etc/yacam.conf ]; then
 		set -a
+		FPS=15
+		ENABLE_AUDIO=0
 		. /etc/yacam.conf
+		[ -z "$FPS" ] && FPS=15
+		[ -z "$ENABLE_AUDIO" ] && ENABLE_AUDIO=0
 		set +a
 	else
 		echo "No config"

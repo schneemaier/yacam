@@ -1,0 +1,254 @@
+diff --git a/main.cpp b/main.cpp
+index ba9c710..e532890 100755
+--- a/main.cpp
++++ b/main.cpp
+@@ -357,13 +357,7 @@ int main(int argc, char** argv)
+ 			// Init Audio Capture
+ 			StreamReplicator* audioReplicator = NULL;
+ #ifdef HAVE_ALSA
+-
+-
+-
+-			if (compressedAudioFmt == COMPRESSED_AUDIO_FMT_NONE) {
+-				compressor = new NullAudioCompressor();
+-				audioCompressors.push_back(compressor);
+-			}
++			compressor = NULL;
+ 
+ 			if (compressedAudioFmt == COMPRESSED_AUDIO_FMT_MP3) {
+ 				compressor = new MP3AudioCompressor(audioNbChannels, audioFreq);
+diff --git a/src/ALSACapture.cpp b/src/ALSACapture.cpp
+index 803609d..a380fbc 100644
+--- a/src/ALSACapture.cpp
++++ b/src/ALSACapture.cpp
+@@ -85,35 +85,39 @@ ALSACapture::ALSACapture(const ALSACaptureParameters & params) : m_pcm(NULL), m_
+ 		LOG(ERROR) << "cannot set channel count device: " << m_params.m_devName << " error:" <<  snd_strerror (err);
+ 		this->close();
+ 	}
+-	else if ((err = snd_pcm_hw_params (m_pcm, hw_params)) < 0) {
+-		LOG(ERROR) << "cannot set parameters device: " << m_params.m_devName << " error:" <<  snd_strerror (err);
+-		this->close();
++	else {
++		snd_pcm_uframes_t period = 640;
++		snd_pcm_hw_params_set_period_size_near(m_pcm, hw_params, &period, 0);
++		if ((err = snd_pcm_hw_params (m_pcm, hw_params)) < 0) {
++			LOG(ERROR) << "cannot set parameters device: " << m_params.m_devName << " error:" <<  snd_strerror (err);
++			this->close();
++		}
++		else if ((err = snd_pcm_get_params(m_pcm, &m_bufferSize, &m_periodSize)) < 0) {
++			LOG(ERROR) << "cannot get parameters device: " << m_params.m_devName << " error:" <<  snd_strerror (err);
++			this->close();
++		}
++		else if ((err = snd_pcm_prepare (m_pcm)) < 0) {
++			LOG(ERROR) << "cannot prepare audio interface for use device: " << m_params.m_devName << " error:" <<  snd_strerror (err);
++			this->close();
++		}
++		else if ((err = snd_pcm_start (m_pcm)) < 0) {
++			LOG(ERROR) << "cannot start audio interface for use device: " << m_params.m_devName << " error:" <<  snd_strerror (err);
++			this->close();
++		}
++		else {
++			int bytesPerSample = snd_pcm_format_physical_width(m_fmt) / 8;
++			if (bytesPerSample < 1) bytesPerSample = 2;
++			unsigned long bufBytes = m_bufferSize * m_params.m_channels * bytesPerSample;
++			if (bufBytes < 16384) bufBytes = 16384;
++			m_bufferSize = bufBytes;
++		}
+ 	}
+-	
+-	// get buffer size
+-	else if ((err = snd_pcm_get_params(m_pcm, &m_bufferSize, &m_periodSize)) < 0) {
+-		LOG(ERROR) << "cannot get parameters device: " << m_params.m_devName << " error:" <<  snd_strerror (err);
+-		this->close();
++
++	if (hw_params != NULL) {
++		snd_pcm_hw_params_free(hw_params);
+ 	}
+ 	
+-	// start capture
+-	else if ((err = snd_pcm_prepare (m_pcm)) < 0) {
+-		LOG(ERROR) << "cannot prepare audio interface for use device: " << m_params.m_devName << " error:" <<  snd_strerror (err);
+-		this->close();
+-	}			
+-	else if ((err = snd_pcm_start (m_pcm)) < 0) {
+-		LOG(ERROR) << "cannot start audio interface for use device: " << m_params.m_devName << " error:" <<  snd_strerror (err);
+-		this->close();
+-	}			
+-	
+-	LOG(NOTICE) << "ALSA device: \"" << m_params.m_devName << "\" buffer_size:" << m_bufferSize << " period_size:" << m_periodSize << " rate:" << m_params.m_sampleRate;
+-
+-
+-	// m_params.m_audioCompressor->init(
+-	// 	m_params.m_channels,
+-	// 	m_params.m_sampleRate
+-	// );
+-
++	LOG(NOTICE) << "ALSA device: \"" << m_params.m_devName << "\" buffer_bytes:" << m_bufferSize << " period_frames:" << m_periodSize << " rate:" << m_params.m_sampleRate;
+ }
+ 
+ /*
+@@ -140,65 +144,86 @@ int ALSACapture::configureFormat(snd_pcm_hw_params_t *hw_params) {
+ 
+ size_t ALSACapture::read(char* buffer, size_t bufferSize)
+ {
+-	size_t size = 0;
+-	int fmt_phys_width_bytes = 0;
+-
+-    // Worst case estimate of how big the MP3 encoded size will be
+-    // Based on http://www.mit.edu/afs.new/sipb/user/golem/tmp/lame3.70/API
+-    int mp3buf_size = 1.25 * m_periodSize + 7200;
+-    int bytescopied = 0;
+-
+-    char encoded_mp3_data[mp3buf_size];
+-
+-	// If there is no ALSA capture device for some reason just return 0 bytes read
+ 	if (m_pcm == 0) {
+ 		return 0;
+ 	}
+ 
+ 	int fmt_phys_width_bits = snd_pcm_format_physical_width(m_fmt);
+-	fmt_phys_width_bytes = fmt_phys_width_bits / 8;
+-
+-	snd_pcm_sframes_t num_pcm_frames = snd_pcm_readi (m_pcm, buffer, m_periodSize*fmt_phys_width_bytes);
+-	LOG(DEBUG) << "ALSA buffer in_size:" << m_periodSize*fmt_phys_width_bytes << " read_size:" << num_pcm_frames;
+-
+-	if (num_pcm_frames <= 0) {
++	int fmt_phys_width_bytes = fmt_phys_width_bits / 8;
++	if (fmt_phys_width_bytes <= 0 || m_params.m_channels == 0) {
+ 		return 0;
+ 	}
+ 
+-	size = num_pcm_frames;
++	size_t frameBytes = (size_t)fmt_phys_width_bytes * m_params.m_channels;
++	size_t maxFrames = bufferSize / frameBytes;
++	snd_pcm_uframes_t framesToRead = m_periodSize;
++	if (framesToRead > maxFrames) {
++		framesToRead = maxFrames;
++	}
++	if (framesToRead == 0) {
++		return 0;
++	}
+ 
++	int mp3buf_size = (int)(1.25 * framesToRead) + 7200;
++	char encoded_mp3_data[mp3buf_size];
+ 
+-	if (m_params.m_audioCompressor != NULL) {
+-		// LOG(NOTICE) << "m_params.m_audioCompressor: " << m_params.m_audioCompressor;
+-		bytescopied = m_params.m_audioCompressor->compress(
+-			(short *)buffer,
+-			num_pcm_frames,
+-			(char *)encoded_mp3_data,
+-			mp3buf_size
+-		);
++	for (int attempt = 0; attempt < 8; ++attempt) {
++		snd_pcm_sframes_t num_pcm_frames = snd_pcm_readi(m_pcm, buffer, framesToRead);
++		LOG(DEBUG) << "ALSA buffer frames_req:" << framesToRead << " read_frames:" << num_pcm_frames;
+ 
+-		memcpy(buffer, encoded_mp3_data, bytescopied);
+-		return bytescopied;
+-	}
+-	else {
++		if (num_pcm_frames < 0) {
++			int rec = snd_pcm_recover(m_pcm, (int)num_pcm_frames, 1);
++			if (rec < 0) {
++				LOG(WARN) << "ALSA read recover failed: " << snd_strerror((int)num_pcm_frames);
++				snd_pcm_prepare(m_pcm);
++				return 0;
++			}
++			continue;
++		}
++		if (num_pcm_frames == 0) {
++			continue;
++		}
+ 
+-		// swap if capture in not in network order
+-		if (!snd_pcm_format_big_endian(m_fmt)) {
+-			for(unsigned int i = 0; i < size; i++){
+-				char * ptr = &buffer[i * fmt_phys_width_bytes * m_params.m_channels];
+-				
+-				for(unsigned int j = 0; j < m_params.m_channels; j++){
+-					ptr += j * fmt_phys_width_bytes;
+-					for (int k = 0; k < fmt_phys_width_bytes/2; k++) {
+-						char byte = ptr[k];
+-						ptr[k] = ptr[fmt_phys_width_bytes - 1 - k];
+-						ptr[fmt_phys_width_bytes - 1 - k] = byte; 
++		size_t size = (size_t)num_pcm_frames;
++
++		if (m_params.m_audioCompressor != NULL) {
++			int bytescopied = m_params.m_audioCompressor->compress(
++				(short *)buffer,
++				(int)num_pcm_frames,
++				(char *)encoded_mp3_data,
++				mp3buf_size
++			);
++			if (bytescopied == 0) {
++				/* LAME needs more PCM samples before outputting an MP3 frame */
++				continue;
++			}
++			if (bytescopied < 0) {
++				LOG(WARN) << "Audio compressor error: " << bytescopied;
++				return 0;
++			}
++			if ((size_t)bytescopied > bufferSize) {
++				bytescopied = (int)bufferSize;
++			}
++			memcpy(buffer, encoded_mp3_data, (size_t)bytescopied);
++			return (size_t)bytescopied;
++		}
++		else {
++			/* Swap little-endian PCM to network big-endian order for RTP audio/L16 */
++			if (!snd_pcm_format_big_endian(m_fmt)) {
++				for (size_t i = 0; i < size; i++) {
++					char * ptr = &buffer[i * frameBytes];
++					for (unsigned int j = 0; j < m_params.m_channels; j++) {
++						char * ch = ptr + j * fmt_phys_width_bytes;
++						for (int k = 0; k < fmt_phys_width_bytes / 2; k++) {
++							char byte = ch[k];
++							ch[k] = ch[fmt_phys_width_bytes - 1 - k];
++							ch[fmt_phys_width_bytes - 1 - k] = byte;
++						}
+ 					}
+ 				}
+ 			}
++			return size * frameBytes;
+ 		}
+-		return size * m_params.m_channels * fmt_phys_width_bytes;
+-
+ 	}
+ 
+ 	return 0;
+diff --git a/src/DeviceSource.cpp b/src/DeviceSource.cpp
+index a7e26cf..b30654e 100644
+--- a/src/DeviceSource.cpp
++++ b/src/DeviceSource.cpp
+@@ -103,7 +103,7 @@ void* V4L2DeviceSource::thread()
+ 			if (FD_ISSET(fd, &fdset))
+ 			{
+ 				LOG(DEBUG) << "waitingFrame\tdelay:" << (1000-(tv.tv_usec/1000)) << "ms"; 
+-				if (this->getNextFrame() <= 0)
++				if (this->getNextFrame() < 0)
+ 				{
+ 					LOG(ERROR) << "error:" << strerror(errno); 						
+ 					stop=1;
+@@ -182,7 +182,7 @@ void V4L2DeviceSource::deliverFrame()
+ // FrameSource callback on read event
+ void V4L2DeviceSource::incomingPacketHandler()
+ {
+-	if (this->getNextFrame() <= 0)
++	if (this->getNextFrame() < 0)
+ 	{
+ 		handleClosure(this);
+ 	}
+@@ -198,10 +198,12 @@ int V4L2DeviceSource::getNextFrame()
+ 	if (frameSize < 0)
+ 	{
+ 		LOG(NOTICE) << "V4L2DeviceSource::getNextFrame errno:" << errno << " "  << strerror(errno);		
++		delete[] buffer;
+ 	}
+ 	else if (frameSize == 0)
+ 	{
+ 		LOG(NOTICE) << "V4L2DeviceSource::getNextFrame no data errno:" << errno << " "  << strerror(errno);		
++		delete[] buffer;
+ 	}
+ 	else
+ 	{

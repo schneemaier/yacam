@@ -45,30 +45,11 @@ start_capture() {
 	# Turn on the infared cutoff filter (normal light operation)
 	. /usr/bin/nightmode.sh off
 
-	# For some reason if I load the v4l2rtspserver with live555 before
-	# loading the ALSA loopback module userspace can't seem to see
-	# the ALSA device. Not sure why but order matters here.
-
-	modprobe snd-aloop index=0 pcm_substreams=2 enable=1
-
-	# Disabling sound for now until we can look into the bugs more
-	# The main bug I am dealing with is a race condition with the sound device
-	# and v4l2rtspserver and if it doesn't come up properly the camera does not have
-	# rtsp.
-	sleep 1
-
-	if [ $ENABLE_AUDIO = "1" ]; then 
-		if [[ ! -f /tmp/ffmpegaudio.pid ]] ; then
-			echo "Starting FFMPEG audio thread..."
-			ffmpeg -thread_queue_size 256 -fflags +genpts -re -nostats -nostdin -ac 1 -f oss -i /dev/dsp -codec:a copy -f alsa hw:0,0 > /dev/null 2>&1 &
-			echo $! > /tmp/ffmpegaudio.pid
-		else
-			echo "FFMPEG is already running. Skipping."
-		fi
-	else
-		echo "Audio is set to disabled in yacam.conf. Skipping starting ffmpeg"
+	if [ "$ENABLE_AUDIO" = "1" ]; then
+		# Load ALSA loopback before videocapture/v4l2rtspserver so hw:0,0,0 <-> hw:0,1,0 is ready
+		modprobe snd-aloop index=0 pcm_substreams=1 enable=1
+		sleep 1
 	fi
-
 
 	DEVICE_COUNT=$((ENABLE_MAIN_RTSP+ENABLE_MJPEG+ENABLE_SUB_RTSP))
 	if [ "$DEVICE_COUNT" -le 0 ]; then
@@ -101,14 +82,23 @@ start_capture() {
 			break
 		fi
 	done
+
+	# Wait for ALSA loopback playback substream to be opened by videocapture before v4l2rtspserver starts
+	if [ "$ENABLE_AUDIO" = "1" ]; then
+		i=0
+		while [ "$i" -lt 10 ]; do
+			if grep -qE "RUNNING|PREPARED" /proc/asound/card0/pcm0p/sub0/status 2>/dev/null; then
+				logger -s "ALSA loopback hw:0,0,0 ready"
+				break
+			fi
+			sleep 1
+			i=$((i+1))
+		done
+	fi
 }
 
 stop_capture() {
 	echo "Stopping capture..."
-	if [ -f /tmp/ffmpegaudio.pid ]; then
-		kill "$(cat /tmp/ffmpegaudio.pid)" 2>/dev/null
-		rm -f /tmp/ffmpegaudio.pid
-	fi
 	if [ -f /tmp/videocapture.pid ]; then
 		VPID=$(cat /tmp/videocapture.pid)
 		kill "$VPID" 2>/dev/null
@@ -121,6 +111,7 @@ stop_capture() {
 		rm -f /tmp/videocapture.pid
 	fi
 	rmmod v4l2loopback 2>/dev/null || true
+	rmmod snd-aloop 2>/dev/null || true
 }
 
 case "$1" in
