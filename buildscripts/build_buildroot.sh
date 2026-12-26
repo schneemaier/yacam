@@ -2,6 +2,8 @@
 set -e
 
 export FORCE_UNSAFE_CONFIGURE=1
+unset LC_ALL
+export LC_COLLATE=C
 
 # Ensure git commands work against bind-mounted /src regardless of host UID
 git config --global --add safe.directory /src 2>/dev/null || true

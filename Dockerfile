@@ -58,7 +58,7 @@ RUN apt-get update && \
     locale-gen --no-purge en_US.UTF-8
 
 ENV LANG=en_US.UTF-8 \
-    LC_ALL=en_US.UTF-8
+    LC_COLLATE=C
 
 # Install fresh CA bundle, modern TLS 1.3 wget/curl wrappers, and Buildroot 2016.02
 COPY --from=nettools /opt/nettools /opt/nettools

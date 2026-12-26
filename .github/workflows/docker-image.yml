@@ -122,8 +122,9 @@ jobs:
       - name: Prepare Buildroot cache and release directories
         run: mkdir -p .buildroot-dl release
 
-      - name: Cache Buildroot downloads
-        uses: actions/cache@v4
+      - name: Restore Buildroot downloads cache
+        id: dl-cache
+        uses: actions/cache/restore@v4
         with:
           path: .buildroot-dl
           key: buildroot-dl-${{ matrix.target }}-${{ hashFiles('config/ingenic_t20*defconfig', 'custompackages/package/**/*.mk') }}
@@ -142,6 +143,14 @@ jobs:
       - name: Fix output ownership
         if: always()
         run: sudo chown -R "$(id -u):$(id -g)" release .buildroot-dl
+
+      - name: Save Buildroot downloads cache
+        if: always() && steps.dl-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .buildroot-dl
+          key: ${{ steps.dl-cache.outputs.cache-primary-key }}
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
