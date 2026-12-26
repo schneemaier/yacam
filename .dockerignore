@@ -1,0 +1,3 @@
+# Exclude local firmware outputs and download caches from Docker build context
+/release
+/.buildroot-dl

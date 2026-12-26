@@ -1,0 +1,3 @@
+# Build outputs and CI caches
+/release/
+/.buildroot-dl/

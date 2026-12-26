@@ -75,13 +75,20 @@ TBD
 
 ## How to build
 
-1. Copy `Dockerfile.lbuild` to `Dockerfile` in the root directory of yacam
-2. in the terminal in the yacam directory run make
-3. in a terminal run `docker compose up` to start the container yacam-builder-1
-4. In another terminal connect to the container with `docker exec -it yacam-builder-1 bash`
-5. To build it first time run `/src/buildscripts/setup_buildroot.sh` from the container
-6. If everything goes fine the result will be in the release directory 
-7. For subsequent builds run `/src/buildscripts/build_buildroot.sh`
+### One-command build (Docker)
+Build firmware directly into the local `release/` directory (Buildroot downloads are cached in the `yacam_buildroot_dl` Docker volume):
+
+- Wyze V2 (128MB): `make firmware-128`
+- Wyze Pan V1 (128MB): `make firmware-pan`
+- Xiaofang 1S (64MB): `make firmware-64`
+
+### Interactive development container
+1. Run `make shell` (or `docker compose up -d && docker compose exec builder bash`).
+2. Inside the container, run `/src/buildscripts/build_buildroot.sh 128` (or pass `PAN` or `64`).
+3. Firmware images (`demo.*.bin`, `demo_ota.*.tar`, `uImage.lzma`) will be written to `release/`.
+
+### GitHub Actions
+You can also build firmware in the cloud via **Actions → Build YaCAM Firmware (Docker) → Run workflow** and select target `128`, `PAN`, `64`, or `all`. Built firmware files are uploaded as workflow artifacts.
 
 ## Troubleshooting
 

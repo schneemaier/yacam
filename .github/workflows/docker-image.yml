@@ -1,17 +1,159 @@
-name: Docker Image CI
+name: Build YaCAM Firmware (Docker)
 
 on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Firmware target (128 = Wyze V2, PAN = Wyze Pan V1, 64 = Xiaofang 1S 64M, all = all 3, image-only = builder image only)'
+        required: true
+        default: '128'
+        type: choice
+        options:
+          - '128'
+          - 'PAN'
+          - '64'
+          - 'all'
+          - 'image-only'
   push:
-    branches: [ "master" ]
+    branches:
+      - master
+    paths:
+      - 'Dockerfile'
+      - '.github/workflows/docker-image.yml'
+  release:
+    types: [published]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-
-  build:
-
+  builder-image:
+    name: Build Docker builder image
     runs-on: ubuntu-latest
-
+    outputs:
+      targets: ${{ steps.plan.outputs.targets }}
+      build_firmware: ${{ steps.plan.outputs.build_firmware }}
     steps:
-      uses: actions/checkout@v3
-      name: Build the Docker image
-      run:
-        docker build --file Dockerfile.build --tag yacam/yacam:latest .
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Plan build targets
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TARGET: ${{ inputs.target }}
+        run: |
+          if [ "$EVENT_NAME" = "release" ]; then
+            echo 'targets=["128","PAN","64"]' >> "$GITHUB_OUTPUT"
+            echo 'build_firmware=true' >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            case "$INPUT_TARGET" in
+              all)
+                echo 'targets=["128","PAN","64"]' >> "$GITHUB_OUTPUT"
+                echo 'build_firmware=true' >> "$GITHUB_OUTPUT"
+                ;;
+              image-only)
+                echo 'targets=[]' >> "$GITHUB_OUTPUT"
+                echo 'build_firmware=false' >> "$GITHUB_OUTPUT"
+                ;;
+              128|PAN|64)
+                echo "targets=[\"${INPUT_TARGET}\"]" >> "$GITHUB_OUTPUT"
+                echo 'build_firmware=true' >> "$GITHUB_OUTPUT"
+                ;;
+              *)
+                echo "Unsupported target: $INPUT_TARGET" >&2
+                exit 1
+                ;;
+            esac
+          else
+            # Push to master touching Dockerfile or workflow: verify and cache builder image only
+            echo 'targets=[]' >> "$GITHUB_OUTPUT"
+            echo 'build_firmware=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and cache builder image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          tags: yacam/yacam:latest
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  build-firmware:
+    name: Build firmware (${{ matrix.target }})
+    needs: builder-image
+    if: ${{ needs.builder-image.outputs.build_firmware == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.builder-image.outputs.targets) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Free disk space for Buildroot
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Load cached builder image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          tags: yacam/yacam:latest
+          load: true
+          push: false
+          cache-from: type=gha
+
+      - name: Prepare Buildroot cache and release directories
+        run: mkdir -p .buildroot-dl release
+
+      - name: Cache Buildroot downloads
+        uses: actions/cache@v4
+        with:
+          path: .buildroot-dl
+          key: buildroot-dl-${{ matrix.target }}-${{ hashFiles('config/ingenic_t20*defconfig', 'custompackages/package/**/*.mk') }}
+          restore-keys: |
+            buildroot-dl-${{ matrix.target }}-
+            buildroot-dl-
+
+      - name: Build YaCAM firmware (${{ matrix.target }})
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/src" \
+            -v "${{ github.workspace }}/.buildroot-dl:/yacam/build/buildroot-2016.02/dl" \
+            yacam/yacam:latest \
+            /src/buildscripts/build_buildroot.sh "${{ matrix.target }}"
+
+      - name: Fix output ownership
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" release .buildroot-dl
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: yacam-firmware-${{ matrix.target }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            release/demo.128.bin
+            release/demo.pan.bin
+            release/demo.64.bin
+            release/demo_ota.128.tar
+            release/demo_ota.pan.tar
+            release/demo_ota.64.tar
+            release/uImage.lzma

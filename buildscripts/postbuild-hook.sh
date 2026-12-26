@@ -30,9 +30,7 @@ cp $IMAGES/uImage.lzma $RELEASE_DIR
 
 
 MKIMAGE=/yacam/build/buildroot-2016.02/output/build/uboot-openmiko/tools/mkimage
-if [ ! -f "/usr/sbin/mkimage" ]; then
-	ln -s $MKIMAGE /usr/sbin/mkimage
-fi
+ln -sf "$MKIMAGE" /usr/sbin/mkimage
 
 # Pack up the image so it can be installed using the factory demo.bin
 # method. Use the default firmware for some pieces.
@@ -105,14 +103,15 @@ case $FINAL in
 		echo "XIAO64" > $IMAGES/otatype.txt
 		;;
 	*)
-		echo "Illegal"
+		echo "Error: Unsupported NET/SET64 combination: '$FINAL'" >&2
+		exit 1
 		;;
 esac
 echo "Adding git revision file"
 GIT_REVISION=$(git rev-parse --quiet --short HEAD)
 echo $GIT_REVISION > $IMAGES/gitrev.txt
 echo "Creating OTA file"
-tar -cvf $RELEASE_DIR/demo_ota.tar -C $IMAGES uImage.lzma rootfs.squashfs otatype.txt
+tar -cvf $RELEASE_DIR/demo_ota.tar -C $IMAGES uImage.lzma rootfs.squashfs otatype.txt gitrev.txt
 
 case $FINAL in
 	'ES0')
@@ -137,9 +136,12 @@ case $FINAL in
                 echo "XIAO 64M Firmware ready"
 		;;
 	*)
-		echo "Illegal"
+		echo "Error: Unsupported NET/SET64 combination: '$FINAL'" >&2
+		exit 1
 		;;
 esac
+
+chmod -R a+rX "$RELEASE_DIR"
 
 echo "FINAL="$FINAL
 
