@@ -14,6 +14,9 @@ IMAGES="${BASE_DIR}/images"
 HOST_DIR=${HOST_DIR:-/yacam/build/buildroot-2016.02/output/host}
 TARGET_DIR=${TARGET_DIR:-/yacam/build/buildroot-2016.02/output/target}
 
+# Ensure required root mountpoint directories exist (git does not track empty dirs)
+mkdir -p "${TARGET_DIR}/config" "${TARGET_DIR}/params" "${TARGET_DIR}/sdcard" "${TARGET_DIR}/user"
+
 #remove not needed modul. If the modul is disabled in the config, the other moduls are not built :(
 rm -rf "${TARGET_DIR}/lib/modules/3.10.14/kernel/drivers/net/wireless/rtl818x/rtl8188eu"
 

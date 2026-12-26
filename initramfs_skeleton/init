@@ -126,6 +126,7 @@ mount -t overlayfs -o lowerdir=/rom,upperdir=/config/overlay overlayfs /newroot
 
 mount --move /dev /newroot/dev
 mount --move /sys /newroot/sys
+mkdir -p /newroot/config
 mount --move /config /newroot/config
 mount --move /proc /newroot/proc
 
