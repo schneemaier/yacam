@@ -1,5 +1,13 @@
 #!/bin/sh
 
+. /usr/bin/libconf.sh
+
+IFS= read -r POST_DATA
+WFNAME=$(get_form_param "$POST_DATA" "WIFINAME")
+WFPSK=$(get_form_param "$POST_DATA" "WIFIPSK")
+WHIDDEN=$(get_form_param "$POST_DATA" "WHIDDEN")
+WMAC=$(get_form_param "$POST_DATA" "WWIFIMAC")
+
 echo "Content-type: text/html"
 echo ""
 echo "<!DOCTYPE html>"
@@ -8,41 +16,34 @@ echo "  <head>"
 echo "    <title>YaCAM WIFI Setup Save</title>"
 echo "    <meta charset='utf-8'>"
 echo "    <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>"
-echo "    <style>div,fieldset,input,select{padding:5px;font-size:1em;}fieldset{background:#f2f2f2;}p{margin:0.5em 0;}input{width:100%;box-sizing:>"
+echo "    <style>div,fieldset,input,select{padding:5px;font-size:1em;}fieldset{background:#f2f2f2;}p{margin:0.5em 0;}input{width:100%;box-sizing:border-box;-webkit-box-sizing:border-box;-moz-box-sizing:border-box;background:#ffffff;color:#000000;}body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}</style>"
 echo "  </head>"
 echo "  <body>"
-
-read QUERY_STRING
-eval $(echo "$QUERY_STRING"|awk -F'&' '{for(i=1;i<=NF;i++){print $i}}')
-WFNAME=`httpd -d $WIFINAME`
-WFPSK=`httpd -d $WIFIPSK`
-WHIDDEN=`httpd -d $WHIDDEN`
-WMAC=`httpd -d $WWIFIMAC`
 echo "   <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;'>"
 echo "      <h1>YaCAM WIFI Setup SAVE</h1>"
 echo "      <p></p>"
 echo "      <div></div>"
 echo "      <p></p>"
 
-if [ ! -z $WFNAME ]
+if [ -n "$WFNAME" ]
 then
-  sed -i "/NETNAME/c\NETNAME=$WFNAME" /etc/yacam.conf
+  set_conf_value /etc/yacam.conf NETNAME "$WFNAME" 1
 fi
-if [ ! -z ${WFPSK+x} ] # Enable empty psk
+if has_form_param "$POST_DATA" "WIFIPSK"
 then
-  sed -i "/NETPW/c\NETPW=$WFPSK" /etc/yacam.conf
+  set_conf_value /etc/yacam.conf NETPW "$WFPSK" 1
 fi
-if [ ! -z $WHIDDEN ]
+if [ -n "$WHIDDEN" ]
 then
-  sed -i "/HIDDEN/c\HIDDEN=$WHIDDEN" /etc/yacam.conf
+  set_conf_value /etc/yacam.conf HIDDEN "$WHIDDEN" 0
 fi
-if [ ! -z $WMAC ]
+if [ -n "$WMAC" ]
 then
-  sed -i "/WIFI_MAC/c\WIFI_MAC=$WMAC" /etc/yacam.conf
+  set_conf_value /etc/yacam.conf WIFI_MAC "$WMAC" 0
 fi
 echo "      <h1>Settings saved! Rebooting</h1>"
 echo "      <p></p>"
 echo "    </div>"
 echo "  </body>"
 echo "</html>"
-/sbin/reboot
+(sleep 1; /sbin/reboot) &

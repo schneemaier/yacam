@@ -1,6 +1,6 @@
   {
     "channel": $CHANNEL,
-    "group": 0,
+    "group": $ENC_GROUP,
     "v4l2_device_path": "$VIDEO_DEV",
     "payload_type": "$ENC",
     "buffer_size": 0,

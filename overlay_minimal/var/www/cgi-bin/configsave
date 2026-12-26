@@ -1,34 +1,36 @@
 #!/bin/sh
 
-# load current variables
+# load current variables and helpers
 . /etc/yacam.conf
+. /usr/bin/libconf.sh
 
-read QUERY_STRING
-eval $(echo "$QUERY_STRING"|awk -F'&' '{for(i=1;i<=NF;i++){print $i}}')
-WFNAME=`httpd -d $WIFINAME`
-WFPSK=`httpd -d $WIFIPSK`
-WHIDDEN=`httpd -d $WHIDDEN`
-NNTPSERVER=`httpd -d $NNTPSERVER`
-NTIMEZONE=`httpd -d $NTIMEZONE`
-NFLIP_VERTICAL=`httpd -d $NFLIP_VERTICAL`
-NFLIP_HORIZONTAL=`httpd -d $NFLIP_HORIZONTAL`
-NTIME_LOCATION=`httpd -d $NTIME_LOCATION`
-NTIMESTAMP=`httpd -d $NTIMESTAMP`
-NTIME_24=`httpd -d $NTIME_24`
-NENABLE_MAIN_RTSP=`httpd -d $NENABLE_MAIN_RTSP`
-NENABLE_MJPEG=`httpd -d $NENABLE_MJPEG`
-NENABLE_SUB_RTSP=`httpd -d $NENABLE_SUB_RTSP`
-NENABLE_AUTH=`httpd -d $NENABLE_AUTH`
-NUSERNAME=`httpd -d $NUSERNAME`
-NPASSWORD=`httpd -d $NPASSWORD`
-WWIFIMAC=`httpd -d $WWIFIMAC`
-NHTTPPROT=`httpd -d $NHTTPPROT`
-NHTTPPWD=`httpd -d $NHTTPPWD`
-NHTTPUSER=`httpd -d $NHTTPUSER`
-NAUTONIGHT=`httpd -d $NAUTONIGHT`
-NIRLED=`httpd -d $NIRLED`
-NHOSTNAME=`httpd -d $NHOSTNAME`
-NENABLE_SCRIPTS=`httpd -d $NENABLE_SCRIPTS`
+IFS= read -r POST_DATA
+
+WFNAME=$(get_form_param "$POST_DATA" "WIFINAME")
+WFPSK=$(get_form_param "$POST_DATA" "WIFIPSK")
+WHIDDEN=$(get_form_param "$POST_DATA" "WHIDDEN")
+NNTPSERVER=$(get_form_param "$POST_DATA" "NNTPSERVER")
+NTIMEZONE=$(get_form_param "$POST_DATA" "NTIMEZONE")
+NFLIP_VERTICAL=$(get_form_param "$POST_DATA" "NFLIP_VERTICAL")
+NFLIP_HORIZONTAL=$(get_form_param "$POST_DATA" "NFLIP_HORIZONTAL")
+NTIME_LOCATION=$(get_form_param "$POST_DATA" "NTIME_LOCATION")
+NTIMESTAMP=$(get_form_param "$POST_DATA" "NTIMESTAMP")
+NTIME_24=$(get_form_param "$POST_DATA" "NTIME_24")
+NENABLE_MAIN_RTSP=$(get_form_param "$POST_DATA" "NENABLE_MAIN_RTSP")
+NENABLE_MJPEG=$(get_form_param "$POST_DATA" "NENABLE_MJPEG")
+NENABLE_SUB_RTSP=$(get_form_param "$POST_DATA" "NENABLE_SUB_RTSP")
+NENABLE_AUTH=$(get_form_param "$POST_DATA" "NENABLE_AUTH")
+NUSERNAME=$(get_form_param "$POST_DATA" "NUSERNAME")
+NPASSWORD=$(get_form_param "$POST_DATA" "NPASSWORD")
+WWIFIMAC=$(get_form_param "$POST_DATA" "WWIFIMAC")
+NHTTPPROT=$(get_form_param "$POST_DATA" "NHTTPPROT")
+NHTTPPWD=$(get_form_param "$POST_DATA" "NHTTPPWD")
+NHTTPUSER=$(get_form_param "$POST_DATA" "NHTTPUSER")
+NAUTONIGHT=$(get_form_param "$POST_DATA" "NAUTONIGHT")
+NIRLED=$(get_form_param "$POST_DATA" "NIRLED")
+NHOSTNAME=$(get_form_param "$POST_DATA" "NHOSTNAME")
+NENABLE_SCRIPTS=$(get_form_param "$POST_DATA" "NENABLE_SCRIPTS")
+
 echo "Content-type: text/html"
 echo ""
 echo "<!DOCTYPE html>"
@@ -38,227 +40,250 @@ echo "    <title>YaCAM Setup Save</title>"
 echo "    <meta charset='utf-8'>"
 echo "    <meta http-equiv=Refresh Content='5; Url=/'>"
 echo "    <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>"
-echo "    <style>div,fieldset,input,select{padding:5px;font-size:1em;}fieldset{background:#f2f2f2;}p{margin:0.5em 0;}input{width:100%;box-sizing:border-box;-webkit-box-sizing:border-box;-moz-box-sizing:border-box;background:#ffffff;color:#000000;}input[type=checkbox],input[type=radio]{width:1em;margin-right:6px;vertical-align:-1px;}select{width:100%;backgroud:#ffffff;color:#000000;}textarea{resize:none;width:98%;height:318px;padding:5px;overflow:auto;background:#ffffff;color:#000000;}body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}td{padding:0px;}button{border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.4rem;font-size:1.2rem;width:100%;-webkit-transition-duration:0.4s;transition-duration:0.4s;cursor:pointer;}button:hover{background:#0e70a4;}.bred{background:#d43535;}.bred:hover{background:#931f1f;}.bgrn{background:#47c266;}.bgrn:hover{background:#5aaf6f;}a{text-decoration:none;}.p{float:left;text1float:right;text-align:right;}</style>"
+echo "    <style>div,fieldset,input,select{padding:5px;font-size:1em;}fieldset{background:#f2f2f2;}p{margin:0.5em 0;}input{width:100%;box-sizing:border-box;-webkit-box-sizing:border-box;-moz-box-sizing:border-box;background:#ffffff;color:#000000;}input[type=checkbox],input[type=radio]{width:1em;margin-right:6px;vertical-align:-1px;}select{width:100%;background:#ffffff;color:#000000;}textarea{resize:none;width:98%;height:318px;padding:5px;overflow:auto;background:#ffffff;color:#000000;}body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}td{padding:0px;}button{border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.4rem;font-size:1.2rem;width:100%;-webkit-transition-duration:0.4s;transition-duration:0.4s;cursor:pointer;}button:hover{background:#0e70a4;}.bred{background:#d43535;}.bred:hover{background:#931f1f;}.bgrn{background:#47c266;}.bgrn:hover{background:#5aaf6f;}a{text-decoration:none;}.p{float:left;text-align:right;}</style>"
 echo "  </head>"
 echo "  <body>"
 echo "    <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;'>"
 echo "      <h1>YaCAM Setup Save</h1>"
-echo "      <p> Saving settings<p>"
+echo "      <p>Saving settings</p>"
 echo "      <p></p>"
 echo "      <div></div>"
 
-
-if [ ! -z "$NHOSTNAME" ] && [ "$NHOSTNAME" != "$HOSTNAME" ]
+if [ -z "$POST_DATA" ]
 then
-	echo $NHOSTNAME > /tmp/hostname
-        sed -i "/HOSTNAME/c\HOSTNAME=$NHOSTNAME" /etc/yacam.conf
-	/bin/hostname -F /tmp/hostname
-        echo "      <p>HOSTNAME Saved</p>"
+	echo "      <p>No settings submitted.</p>"
+	echo "      <p>Returning to main page in a few seconds!</p>"
+	echo "    </div>"
+	echo "  </body>"
+	echo "</html>"
+	exit 0
 fi
-WIFIRESTART=0
-if [ ! -z "$WFNAME" ] && [ "$WFNAME" != "$NETNAME" ]
+
+if [ -n "$NHOSTNAME" ] && [ "$NHOSTNAME" != "$HOSTNAME" ]
 then
-	sed -i "/NETNAME/c\NETNAME=$WFNAME" /etc/yacam.conf
+	printf '%s\n' "$NHOSTNAME" > /tmp/hostname
+	set_conf_value /etc/yacam.conf HOSTNAME "$NHOSTNAME" 1
+	/bin/hostname -F /tmp/hostname
+	echo "      <p>HOSTNAME Saved</p>"
+fi
+
+WIFIRESTART=0
+if [ -n "$WFNAME" ] && [ "$WFNAME" != "$NETNAME" ]
+then
+	set_conf_value /etc/yacam.conf NETNAME "$WFNAME" 1
 	WIFIRESTART=1
 	echo "      <p>SSID Saved</p>"
 fi
-if [ ! -z "$WFPSK" ] && [ "$WFPSK" != "$NETPW" ]
+if has_form_param "$POST_DATA" "WIFIPSK" && [ "$WFPSK" != "$NETPW" ]
 then
-	sed -i "/NETPW/c\NETPW=$WFPSK" /etc/yacam.conf
-        WIFIRESTART=1
+	set_conf_value /etc/yacam.conf NETPW "$WFPSK" 1
+	WIFIRESTART=1
 	echo "      <p>WIFI Password Saved</p>"
 fi
-if [ ! -z "$WHIDDEN" ] && [ "$WHIDDEN" != "$HIDDEN" ]
+if [ -n "$WHIDDEN" ] && [ "$WHIDDEN" != "$HIDDEN" ]
 then
-        sed -i "/HIDDEN/c\HIDDEN=$WHIDDEN" /etc/yacam.conf
-        WIFIRESTART=1
-        echo "      <p>Hidden SSID Saved</p>"
+	set_conf_value /etc/yacam.conf HIDDEN "$WHIDDEN" 0
+	WIFIRESTART=1
+	echo "      <p>Hidden SSID Saved</p>"
 fi
-if [ ! -z "$WWIFIMAC" ] && [ "$WWIFIMAC" != "$WIFI_MAC" ]
+if [ -n "$WWIFIMAC" ] && [ "$WWIFIMAC" != "$WIFI_MAC" ]
 then
-        sed -i "/WIFI_MAC/c\WIFI_MAC=$WWIFIMAC" /etc/yacam.conf
-        WIFIRESTART=1
-        echo "      <p>WIFI MAC Saved</p>"
+	set_conf_value /etc/yacam.conf WIFI_MAC "$WWIFIMAC" 0
+	WIFIRESTART=1
+	echo "      <p>WIFI MAC Saved</p>"
 fi
 
 NTPRESTART=0
-if [ ! -z "$NNTPSERVER" ] && [ "$NNTPSERVER" != "$NTPSERVER" ]
+if [ -n "$NNTPSERVER" ] && [ "$NNTPSERVER" != "$NTPSERVER" ]
 then
-	sed -i "/NTPSERVER/c\NTPSERVER=$NNTPSERVER" /etc/yacam.conf
+	set_conf_value /etc/yacam.conf NTPSERVER "$NNTPSERVER" 1
 	NTPRESTART=1
-	echo "      <p>NTP Server saved</p>"ű
+	echo "      <p>NTP Server saved</p>"
 fi
-if [ ! -z "$NTIMEZONE" ] && [ "$NTIMEZONE" != "$TIMEZONE" ]
+if [ -n "$NTIMEZONE" ] && [ "$NTIMEZONE" != "$TIMEZONE" ]
 then
-        sed -i "/TIMEZONE/c\TIMEZONE=\"$NTIMEZONE\"" /etc/yacam.conf
-        NTPRESTART=1
-        echo "      <p>Timezone saved</p>"
+	set_conf_value /etc/yacam.conf TIMEZONE "$NTIMEZONE" 1
+	NTPRESTART=1
+	echo "      <p>Timezone saved</p>"
 fi
 
 HTTPRESTART=0
-if [ ! -z "$NHTTPPROT" ] && [ "$NHTTPPROT" != "$HTTPPROT" ]
+if [ -n "$NHTTPPROT" ] && [ "$NHTTPPROT" != "$HTTPPROT" ]
 then
-        sed -i "/HTTPPROT/c\HTTPPROT=$HTTPPROT" /etc/yacam.conf
-        HTTPRESTART=1
-        echo "      <p>HTTP Server saved</p>"
+	set_conf_value /etc/yacam.conf HTTPPROT "$NHTTPPROT" 0
+	HTTPRESTART=1
+	echo "      <p>HTTP Server saved</p>"
 fi
-if [ ! -z "$NHTTPUSER" ] && [ "$NHTTPUSER" != "$HTTPUSER" ]
+if [ -n "$NHTTPUSER" ] && [ "$NHTTPUSER" != "$HTTPUSER" ]
 then
-        sed -i "/HTTPUSER/c\HTTPUSER=$NHTTPUSER" /etc/yacam.conf
-        HTTPRESTART=1
-        echo "      <p>Admin USERNAME updated</p>"
+	set_conf_value /etc/yacam.conf HTTPUSER "$NHTTPUSER" 1
+	HTTPRESTART=1
+	echo "      <p>Admin USERNAME updated</p>"
 fi
-if [ ! -z "$NHTTPPWD" ] && [ "$NHTTPPWD" != "$HTTPPWD" ]
+if [ -n "$NHTTPPWD" ] && [ "$NHTTPPWD" != "$HTTPPWD" ]
 then
-        sed -i "/HTTPPWD/c\HTTPPWD=$NHTTPPWD" /etc/yacam.conf
-        HTTPRESTART=1
-        echo "      <p>Admin PASSWORD updated</p>"
+	set_conf_value /etc/yacam.conf HTTPPWD "$NHTTPPWD" 1
+	HTTPRESTART=1
+	echo "      <p>Admin PASSWORD updated</p>"
 fi
+
 CAPTURERESTART=0
-if [ ! -z "$NFLIP_VERTICAL" ] && [ "$NFLIP_VERTICAL" != "$FLIP_VERTICAL" ]
+if [ -n "$NFLIP_VERTICAL" ] && [ "$NFLIP_VERTICAL" != "$FLIP_VERTICAL" ]
 then
-        sed -i "/FLIP_VERTICAL/c\FLIP_VERTICAL=$NFLIP_VERTICAL" /etc/yacam.conf
-        CAPTURERESTART=1
-        echo "      <p>Flip Vertical saved</p>"
+	set_conf_value /etc/yacam.conf FLIP_VERTICAL "$NFLIP_VERTICAL" 0
+	CAPTURERESTART=1
+	echo "      <p>Flip Vertical saved</p>"
 fi
-if [ ! -z "$NFLIP_HORIZONTAL" ] && [ "$NFLIP_HORIZONTAL" != "$FLIP_HORIZONTAL" ]
+if [ -n "$NFLIP_HORIZONTAL" ] && [ "$NFLIP_HORIZONTAL" != "$FLIP_HORIZONTAL" ]
 then
-        sed -i "/FLIP_HORIZONTAL/c\FLIP_HORIZONTAL=$NFLIP_HORIZONTAL" /etc/yacam.conf
-        CAPTURERESTART=1
-        echo "      <p>Flip Horizontal saved</p>"
+	set_conf_value /etc/yacam.conf FLIP_HORIZONTAL "$NFLIP_HORIZONTAL" 0
+	CAPTURERESTART=1
+	echo "      <p>Flip Horizontal saved</p>"
 fi
-if [ ! -z "$NTIME_LOCATION" ] && [ "$NTIME_LOCATION" != "$TIME_LOCATION" ]
+if [ -n "$NTIME_LOCATION" ] && [ "$NTIME_LOCATION" != "$TIME_LOCATION" ]
 then
-        sed -i "/TIME_LOCATION/c\TIME_LOCATION=$NTIME_LOCATION" /etc/yacam.conf
-        CAPTURERESTART=1
-        echo "      <p>Time Stamp Location saved</p>"
+	set_conf_value /etc/yacam.conf TIME_LOCATION "$NTIME_LOCATION" 0
+	CAPTURERESTART=1
+	echo "      <p>Time Stamp Location saved</p>"
 fi
-if [ ! -z "$NTIMESTAMP" ] && [ "$NTIMESTAMP" != "$TIMESTAMP" ]
+if [ -n "$NTIMESTAMP" ] && [ "$NTIMESTAMP" != "$TIMESTAMP" ]
 then
-        sed -i "/TIMESTAMP/c\TIMESTAMP=$NTIMESTAMP" /etc/yacam.conf
-        CAPTURERESTART=1
-        echo "      <p>Timestamp saved</p>"
+	set_conf_value /etc/yacam.conf TIMESTAMP "$NTIMESTAMP" 0
+	CAPTURERESTART=1
+	echo "      <p>Timestamp saved</p>"
 fi
-if [ ! -z "$NTIME_24" ] && [ "$NTIME_24" != "$TIME_24" ]
+if [ -n "$NTIME_24" ] && [ "$NTIME_24" != "$TIME_24" ]
 then
-        sed -i "/TIME_24/c\TIME_24=$NTIME_24" /etc/yacam.conf
-        CAPTURERESTART=1
-        echo "      <p>Time 24 saved</p>"
+	set_conf_value /etc/yacam.conf TIME_24 "$NTIME_24" 0
+	CAPTURERESTART=1
+	echo "      <p>Time 24 saved</p>"
 fi
+
 RTSPRESTART=0
-if [ ! -z "$NENABLE_MAIN_RTSP" ] && [ "$NENABLE_MAIN_RTSP" != "$ENABLE_MAIN_RTSP" ]
-then
-        sed -i "/ENABLE_MAIN_RTSP/c\ENABLE_MAIN_RTSP=$NENABLE_MAIN_RTSP" /etc/yacam.conf
-        RTSPRESTART=1
-        echo "      <p>RTSP Main updated</p>"
-fi
-if [ ! -z "$NENABLE_SUB_RTSP" ] && [ "$NENABLE_SUB_RTSP" != "$ENABLE_SUB_RTSP" ]
-then
-        sed -i "/ENABLE_SUB_RTSP/c\ENABLE_SUB_RTSP=$NENABLE_SUB_RTSP" /etc/yacam.conf
-        RTSPRESTART=1
-        echo "      <p>RTSP Sub updated</p>"
-fi
 MJPEGRESTART=0
-if [ ! -z "$NENABLE_MJPEG" ] && [ "$NENABLE_MJPEG" != "$ENABLE_MJPEG" ]
+if [ -n "$NENABLE_MAIN_RTSP" ] && [ "$NENABLE_MAIN_RTSP" != "$ENABLE_MAIN_RTSP" ]
 then
-        sed -i "/ENABLE_MJPEG/c\ENABLE_MJPEG=$NENABLE_MJPEG" /etc/yacam.conf
-        MJPEGRESTART=1
-        echo "      <p>MJPEG updated</p>"
-fi
-if [ ! -z "$NENABLE_AUTH" ] && [ "$NENABLE_AUTH" != "$ENABLE_AUTH" ]
-then
-        sed -i "/ENABLE_AUTH/c\ENABLE_AUTH=$NENABLE_AUTH" /etc/yacam.conf
-        RTSPRESTART=1
+	set_conf_value /etc/yacam.conf ENABLE_MAIN_RTSP "$NENABLE_MAIN_RTSP" 0
+	CAPTURERESTART=1
+	RTSPRESTART=1
 	MJPEGRESTART=1
-        echo "      <p>AUTH updated</p>"
+	echo "      <p>RTSP Main updated</p>"
 fi
-if [ ! -z "$NUSERNAME" ] && [ "$NUSERNAME" != "$USERNAME" ]
+if [ -n "$NENABLE_SUB_RTSP" ] && [ "$NENABLE_SUB_RTSP" != "$ENABLE_SUB_RTSP" ]
 then
-        sed -i "/USERNAME/c\USERNAME=$NUSERNAME" /etc/yacam.conf
-        RTSPRESTART=1
-        MJPEGRESTART=1
-        echo "      <p>USERNAME updated</p>"
+	set_conf_value /etc/yacam.conf ENABLE_SUB_RTSP "$NENABLE_SUB_RTSP" 0
+	CAPTURERESTART=1
+	RTSPRESTART=1
+	echo "      <p>RTSP Sub updated</p>"
 fi
-if [ ! -z "$NPASSWORD" ] && [ "$NPASSWORD" != "$PASSWORD" ]
+if [ -n "$NENABLE_MJPEG" ] && [ "$NENABLE_MJPEG" != "$ENABLE_MJPEG" ]
 then
-        sed -i "/PASSWORD/c\PASSWORD=$NPASSWORD" /etc/yacam.conf
-        RTSPRESTART=1
-        MJPEGRESTART=1
-        echo "      <p>PASSWORD updated</p>"
+	set_conf_value /etc/yacam.conf ENABLE_MJPEG "$NENABLE_MJPEG" 0
+	CAPTURERESTART=1
+	RTSPRESTART=1
+	MJPEGRESTART=1
+	echo "      <p>MJPEG updated</p>"
 fi
+if [ -n "$NENABLE_AUTH" ] && [ "$NENABLE_AUTH" != "$ENABLE_AUTH" ]
+then
+	set_conf_value /etc/yacam.conf ENABLE_AUTH "$NENABLE_AUTH" 0
+	RTSPRESTART=1
+	MJPEGRESTART=1
+	echo "      <p>AUTH updated</p>"
+fi
+if [ -n "$NUSERNAME" ] && [ "$NUSERNAME" != "$USERNAME" ]
+then
+	set_conf_value /etc/yacam.conf USERNAME "$NUSERNAME" 1
+	RTSPRESTART=1
+	MJPEGRESTART=1
+	echo "      <p>USERNAME updated</p>"
+fi
+if [ -n "$NPASSWORD" ] && [ "$NPASSWORD" != "$PASSWORD" ]
+then
+	set_conf_value /etc/yacam.conf PASSWORD "$NPASSWORD" 1
+	RTSPRESTART=1
+	MJPEGRESTART=1
+	echo "      <p>PASSWORD updated</p>"
+fi
+
 NIGHTRESTART=0
-if [ ! -z "$NAUTONIGHT" ] && [ "$NAUTONIGHT" != "$ENABLE_AUTONIGHT" ]
+if [ -n "$NAUTONIGHT" ] && [ "$NAUTONIGHT" != "$ENABLE_AUTONIGHT" ]
 then
-        sed -i "/ENABLE_AUTONIGHT/c\ENABLE_AUTONIGHT=$NAUTONIGHT" /etc/yacam.conf
-        NIGHTRESTART=1
-        echo "      <p>AUTONIGHT updated</p>"
+	set_conf_value /etc/yacam.conf ENABLE_AUTONIGHT "$NAUTONIGHT" 0
+	NIGHTRESTART=1
+	echo "      <p>AUTONIGHT updated</p>"
 fi
-if [ ! -z "$NIRLED" ] && [ "$NIRLED" != "$ENABLE_IR_LED" ]
+if [ -n "$NIRLED" ] && [ "$NIRLED" != "$ENABLE_IR_LED" ]
 then
-        sed -i "/ENABLE_IR_LED/c\ENABLE_IR_LED=$NIRLED" /etc/yacam.conf
-        NIGHTRESTART=1
-        echo "      <p>IR LED Updated</p>"
+	set_conf_value /etc/yacam.conf ENABLE_IR_LED "$NIRLED" 0
+	NIGHTRESTART=1
+	echo "      <p>IR LED Updated</p>"
 fi
+
 CUSTOMSCRIPTSRESTART=0
-if [ ! -z "$NENABLE_SCRIPTS" ] && [ "$NENABLE_SCRIPTS" != "$ENABLE_SCRIPTS" ]
+if [ -n "$NENABLE_SCRIPTS" ] && [ "$NENABLE_SCRIPTS" != "$ENABLE_SCRIPTS" ]
 then
-        sed -i "/ENABLE_SCRIPTS/c\ENABLE_SCRIPTS=$NENABLE_SCRIPTS" /etc/yacam.conf
+	set_conf_value /etc/yacam.conf ENABLE_SCRIPTS "$NENABLE_SCRIPTS" 0
 	CUSTOMSCRIPTSRESTART=1
-        echo "      <p>Custom script updated</p>"
+	echo "      <p>Custom script updated</p>"
 fi
+
 echo "      <p>Settings saved! Restarting services</p>"
 sleep 1
 
 if [ "$WIFIRESTART" = "1" ]
 then
-	echo "      <p>Restaring WiFi!"
-	/etc/init.d/S30wifi restart > /dev/null
-        echo " Done!</p>"
+	echo "      <p>Restarting WiFi!"
+	/etc/init.d/S30wifi restart > /dev/null 2>&1
+	echo " Done!</p>"
 fi
 if [ "$NTPRESTART" = "1" ]
 then
-        echo "      <p>Restaring NTP!"
-        /etc/init.d/S45ntpd restart > /dev/null
-        echo " Done!</p>"
-fi
-if [ "$HTTPRESTART" = "1" ]
-then
-	echo "      <p>Restaring HTTPD!"
-	/etc/init.d/S50httpd restart > /dev/null
+	echo "      <p>Restarting NTP!"
+	/etc/init.d/S45ntpd restart > /dev/null 2>&1
 	echo " Done!</p>"
 fi
 if [ "$CAPTURERESTART" = "1" ]
 then
-        echo "      <p>Restaring Capture!"
-        /etc/init.d/S62capture stop > /dev/null
-	/etc/init.d/S60capturesettings restart > /dev/null
-	/etc/init.d/S62capture start > /dev/null
-        echo " Done!</p>"
+	echo "      <p>Restarting Capture!"
+	# Stop consumers first so v4l2loopback devices can be released and recreated cleanly
+	/etc/init.d/S66mjpg_streamer stop > /dev/null 2>&1
+	/etc/init.d/S64v4l2rtpserver stop > /dev/null 2>&1
+	/etc/init.d/S62capture stop > /dev/null 2>&1
+	/etc/init.d/S60capturesettings restart > /dev/null 2>&1
+	/etc/init.d/S62capture start > /dev/null 2>&1
+	RTSPRESTART=1
+	MJPEGRESTART=1
+	echo " Done!</p>"
 fi
 if [ "$RTSPRESTART" = "1" ]
 then
-        echo "      <p>Restaring RTSP!"
-        /etc/init.d/S64v4l2rtpserver restart > /dev/null
-        echo " Done!</p>"
-
+	echo "      <p>Restarting RTSP!"
+	/etc/init.d/S64v4l2rtpserver restart > /dev/null 2>&1
+	echo " Done!</p>"
 fi
 if [ "$MJPEGRESTART" = "1" ]
 then
-        echo       "<p>Restaring MJPEG!"
-        /etc/init.d/S66mjpg_streamer restart > /dev/null
-        echo " Done!</p>"
+	echo "      <p>Restarting MJPEG!"
+	/etc/init.d/S66mjpg_streamer restart > /dev/null 2>&1
+	echo " Done!</p>"
 fi
 if [ "$NIGHTRESTART" = "1" ]
 then
-        echo       "<p>Restaring Autonight!"
-        /etc/init.d/S70autonight restart > /dev/null
-        echo " Done!</p>"
+	echo "      <p>Restarting Autonight!"
+	/etc/init.d/S70autonight restart > /dev/null 2>&1
+	echo " Done!</p>"
 fi
 if [ "$CUSTOMSCRIPTSRESTART" = "1" ]
 then
-        echo       "<p>Restaring Custom scripts!"
-        /etc/init.d/S90scripts restart > /dev/null
-        echo " Done!</p>"
+	echo "      <p>Restarting Custom scripts!"
+	/etc/init.d/S90scripts restart > /dev/null 2>&1
+	echo " Done!</p>"
+fi
+if [ "$HTTPRESTART" = "1" ]
+then
+	echo "      <p>Restarting HTTPD!</p>"
+	(sleep 1; /etc/init.d/S50httpd restart > /dev/null 2>&1) &
 fi
 echo "      <p>Returning to main page in a few seconds!</p>"
 echo "      <p></p>"

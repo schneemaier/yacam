@@ -33,9 +33,9 @@ case "$1" in
 	;;
   stop)
 	logger -s -t autonight "Stopping autonight"
-	/usr/bin/nightmode.sh
-	killall autonight
-	[ $? == 0 ] && echo "OK" || echo "FAIL"
+	/usr/bin/nightmode.sh off
+	killall autonight 2>/dev/null
+	echo "OK"
 	;;
   restart|reload)
 	"$0" stop

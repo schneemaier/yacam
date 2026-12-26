@@ -10,7 +10,7 @@
 
 ipcheck() {
 	sleep 300
-	if [ `ip addr | grep 'wlan0:' -A2 | tail -n1 | grep wlan | wc -l` -eq 0 ]
+	if ! ip -4 addr show dev wlan0 2>/dev/null | grep -q 'inet '
 	then
 		reboot
 	fi
@@ -21,42 +21,44 @@ case "$1" in
 
 	logger -s "Starting wifi using module $WIFI_MODULE" 
 	WIFI_PARAM=""
-	if [[ $WIFI_MAC == "1" ]]; then
+	if [ "$WIFI_MAC" = "1" ]; then
 		mount -t jffs2 /dev/mtdblock5 /params
-		MAC=`grep MAC < /params/config/.product_config | cut -c16-27 | sed 's/\(..\)/\1:/g;s/:$//'`
-		if [ "$MAC" != "" ]; then
+		MAC=$(grep MAC < /params/config/.product_config | cut -c16-27 | sed 's/\(..\)/\1:/g;s/:$//')
+		if [ -n "$MAC" ]; then
 			WIFI_PARAM="rtw_initmac=$MAC"
 		fi
 		umount /params
 	fi
-	# add resolution for WiFi diconnects
-	WIFI_PARAM=$WIFI_PARAM" rtw_power_mgnt=0 rtw_enusbss=0 rtw_ips_mode=1"
+	# Disable power saving (LPS and IPS) to prevent WiFi disconnects (Issue #15)
+	WIFI_PARAM="$WIFI_PARAM rtw_power_mgnt=0 rtw_enusbss=0 rtw_ips_mode=0"
 
 	modprobe $WIFI_MODULE $WIFI_PARAM
 
 	CONFIGPATH="/etc"
 
 	# Create wpa_supplicant.conf
-	echo "network={" > /tmp/wpa_supplicant.conf
-	echo "    ssid=\"$NETNAME\"" >> /tmp/wpa_supplicant.conf
-	echo "    priority=1" >> /tmp/wpa_supplicant.conf
-	echo "    key_mgmt=WPA-PSK" >> /tmp/wpa_supplicant.conf
-	echo "    psk=\"$NETPW\"" >> /tmp/wpa_supplicant.conf
-	echo "    mode=$HIDDEN" >> /tmp/wpa_supplicant.conf
-	echo "}" >> /tmp/wpa_supplicant.conf
+	{
+		echo "network={"
+		echo "    ssid=\"$NETNAME\""
+		echo "    priority=1"
+		echo "    key_mgmt=WPA-PSK"
+		echo "    psk=\"$NETPW\""
+		echo "    scan_ssid=$HIDDEN"
+		echo "}"
+	} > /tmp/wpa_supplicant.conf
 
 	ADDITIONAL_FLAGS=""
-	if [ "$ENABLE_LOGGING" == "1" ]; then
+	if [ "$ENABLE_LOGGING" = "1" ]; then
 		ADDITIONAL_FLAGS="-f /var/log/wpa_supplicant.log"
 	fi
 
 	wpa_supplicant -P /tmp/wpa.pid -Dnl80211 -i wlan0 -c "/tmp/wpa_supplicant.conf" -B -d $ADDITIONAL_FLAGS
 
-	HOSTNAME=`cat /etc/hostname`
+	HOSTNAME=$(cat /etc/hostname)
 
-	# wait for connection
+	# wait for connection (up to 15s)
 	I=0
-	while [ "`cat /sys/class/net/wlan0/operstate`" != "up" ] && [[ $I -lt 5 ]]
+	while [ "$(cat /sys/class/net/wlan0/operstate 2>/dev/null)" != "up" ] && [ "$I" -lt 15 ]
 	do
 		I=$((I+1))
 		echo "Waiting for WiFi connection..."
@@ -64,56 +66,73 @@ case "$1" in
 	done
 
 	# Handle if not connected to wifi, start AP and reboot in 5 minutes
-        if [ "`cat /sys/class/net/wlan0/operstate`" != "up" ]
-        then
-                kill `cat /tmp/wpa.pid`
-                # Setup AP
-                APNAME="YaCAM"`cat /sys/class/net/wlan0/address | sed -r 's/[:]+//g'`
-                rm /tmp/wpa_supplicant.conf
-                echo "interface=wlan0" > /tmp/ap.conf
-                echo "ssid=$APNAME" >> /tmp/ap.conf
-                echo "channel=6" >> /tmp/ap.conf
-                echo "driver=nl80211" >> /tmp/ap.conf
-                # Reboot in 5 minutes in case this is only a temporary failure
-                `sleep 300 ; reboot` &
-                hostapd -B -t -d /tmp/ap.conf >> /tmp/hostapd.log
-                # Set IP Address
-                ip addr add 192.168.4.1/24 dev wlan0
-                # Start DHCP Server
-                udhcpd -I 192.168.4.1 /etc/dhcpservap.conf
-                # Create DNS to resolve everything to 192.168.4.1
-                echo "* 192.168.4.1" > /tmp/dnsd.conf
-                dnsd -d -c /tmp/dnsd.conf
-                # after wifi settings changed if cannot connect to SSID ensure that http server is set to config mode
-                if [[ `ps | grep httpd | wc -l` -gt 1 ]]
-                then
-                        /etc/init.d/S50httpd restart
-                fi
-        else
-                logger -s "Using hostname: $HOSTNAME"
-                logger -s "Attempting DHCP"
+	if [ "$(cat /sys/class/net/wlan0/operstate 2>/dev/null)" != "up" ]
+	then
+		if [ -f /tmp/wpa.pid ]; then
+			kill "$(cat /tmp/wpa.pid)" 2>/dev/null
+			rm -f /tmp/wpa.pid
+		fi
+		# Setup AP
+		APNAME="YaCAM$(cat /sys/class/net/wlan0/address | sed -r 's/[:]+//g')"
+		rm -f /tmp/wpa_supplicant.conf
+		{
+			echo "interface=wlan0"
+			echo "ssid=$APNAME"
+			echo "channel=6"
+			echo "driver=nl80211"
+		} > /tmp/ap.conf
+		# Reboot in 5 minutes in case this is only a temporary failure
+		(sleep 300; reboot) &
+		hostapd -B -t -d /tmp/ap.conf >> /tmp/hostapd.log
+		# Set IP Address
+		ip addr add 192.168.4.1/24 dev wlan0
+		# Start DHCP Server
+		udhcpd -I 192.168.4.1 /etc/dhcpservap.conf
+		# Create DNS to resolve everything to 192.168.4.1
+		echo "* 192.168.4.1" > /tmp/dnsd.conf
+		dnsd -d -c /tmp/dnsd.conf
+		# after wifi settings changed if cannot connect to SSID ensure that http server is set to config mode
+		if ps | grep -v grep | grep -q httpd
+		then
+			/etc/init.d/S50httpd restart
+		fi
+	else
+		logger -s "Using hostname: $HOSTNAME"
+		logger -s "Attempting DHCP"
 
-                # -i Interface wlan0
-                # -b Background if lease is not obtained
-                # -A 10 Wait if lease is not obtained in 10 seconds
-                # -S Log to syslog
-                # -t 10 Send up to 5 discover packets (default 3)
+		# -i Interface wlan0
+		# -b Background if lease is not obtained
+		# -A 10 Wait if lease is not obtained in 10 seconds
+		# -S Log to syslog
+		# -t 10 Send up to 10 discover packets (default 3)
 
-		udhcpc -p /tmp/udhcpc.pid -i wlan0 -b -A 10 -S -t 10 -x hostname:$HOSTNAME
+		udhcpc -p /tmp/udhcpc.pid -i wlan0 -b -A 10 -S -t 10 -x "hostname:$HOSTNAME"
 		ifconfig | logger -s
-		if [ `ip addr | grep 'wlan0:' -A2 | tail -n1 | grep wlan | wc -l` -eq 0 ]
+		# If dhcp fails wait 5 minutes. If still no IP address then reboot
+		if ! ip -4 addr show dev wlan0 2>/dev/null | grep -q 'inet '
 		then
 			ipcheck &
 		fi
-		# If dhcp fails wait 5 minutes. If still no IP address then reboot
-        fi
+	fi
 	;;
   stop)
 	printf "Stopping wifi..."
-        kill `cat /tmp/wpa.pid`
-        kill `cat /tmp/udhcpc.pid`
-        rm /tmp/udhcpc.pid
-        rm /tmp/wpa.pid
+	if [ -f /tmp/wpa.pid ]; then
+		kill "$(cat /tmp/wpa.pid)" 2>/dev/null
+		rm -f /tmp/wpa.pid
+	fi
+	if [ -f /tmp/udhcpc.pid ]; then
+		kill "$(cat /tmp/udhcpc.pid)" 2>/dev/null
+		rm -f /tmp/udhcpc.pid
+	fi
+	if [ -f /tmp/udhcpd.pid ]; then
+		kill "$(cat /tmp/udhcpd.pid)" 2>/dev/null
+		rm -f /tmp/udhcpd.pid
+	fi
+	killall hostapd 2>/dev/null
+	killall dnsd 2>/dev/null
+	rm -f /tmp/ap.conf
+	echo "OK"
 	;;
   restart|reload)
 	"$0" stop

@@ -4,18 +4,18 @@
 
 start_settings() {
 	# If running in AP mode then not starting the camera
-        if [[ -f /tmp/ap.conf ]]
+        if [ -f /tmp/ap.conf ]
         then
                 echo "AP Mode Not Starting"
                 exit
         fi
-        if [[ -f /tmp/videocapture.pid ]]
+        if [ -f /tmp/videocapture.pid ]
         then
-        	echo "Video capture is already runing at pid: "`cat /tmp/videocapture.pid`
+        	echo "Video capture is already runing at pid: $(cat /tmp/videocapture.pid)"
         	exit
         fi
 
-	if [[ -f /etc/yacam.conf ]]; then
+	if [ -f /etc/yacam.conf ]; then
 		set -a
 		. /etc/yacam.conf
 		set +a
@@ -59,6 +59,7 @@ start_settings() {
 	if [ "$ENABLE_MAIN_RTSP" = "1" ]
 	then
 		CHANNEL=$((VIDNUM-3))
+		ENC_GROUP=0
 		VIDEO_DEV="/dev/video"$VIDNUM
 		XRES=$MAIN_X_RES
 		YRES=$MAIN_Y_RES
@@ -69,6 +70,7 @@ start_settings() {
 	if [ "$ENABLE_MJPEG" = "1" ]
 	then
 		CHANNEL=$((VIDNUM-3))
+		ENC_GROUP=0
 		VIDEO_DEV="/dev/video"$VIDNUM
 		XRES=$MAIN_X_RES
 		YRES=$MAIN_Y_RES
@@ -79,10 +81,11 @@ start_settings() {
 	if [ "$ENABLE_SUB_RTSP" = "1" ]
 	then
 		CHANNEL=$((VIDNUM-3))
+		ENC_GROUP=1
 		VIDEO_DEV="/dev/video"$VIDNUM
 		XRES=$SUB_X_RES
 		YRES=$SUB_Y_RES
-		ENC=$PT_H264
+		ENC=PT_H264
 		envsubst < /etc/vidcapture/videocapture_settings.encoder >> /tmp/videocapture_settings.json
 	fi
 	set +a
@@ -94,7 +97,61 @@ start_settings() {
 	# OSD binding
 	cat /etc/vidcapture/videocapture_settings.osd >> /tmp/videocapture_settings.json
 	
-	cat /etc/vidcapture/videocapture_settings.bindings >> /tmp/videocapture_settings.json
+	# Bindings
+	echo '  "bindings": [' >> /tmp/videocapture_settings.json
+	if [ "$ENABLE_MAIN_RTSP" = "1" ] || [ "$ENABLE_MJPEG" = "1" ]
+	then
+		cat <<'EOF' >> /tmp/videocapture_settings.json
+    {
+      "note": "Bind framesource 0,0 to OSD 0,0",
+      "source": {
+        "device": "DEV_ID_FS",
+        "group": 0,
+        "output": 0
+      },
+      "target": {
+        "device": "DEV_ID_OSD",
+        "group": 0,
+        "output": 0
+      }
+    },
+    {
+      "note": "Bind framesource 0,0 to encoder 0,0",
+      "source": {
+        "device": "DEV_ID_FS",
+        "group": 0,
+        "output": 0
+      },
+      "target": {
+        "device": "DEV_ID_ENC",
+        "group": 0,
+        "output": 0
+      }
+    },
+EOF
+	fi
+	if [ "$ENABLE_SUB_RTSP" = "1" ]
+	then
+		cat <<'EOF' >> /tmp/videocapture_settings.json
+    {
+      "note": "Bind framesource 1,0 to encoder 1,0",
+      "source": {
+        "device": "DEV_ID_FS",
+        "group": 1,
+        "output": 0
+      },
+      "target": {
+        "device": "DEV_ID_ENC",
+        "group": 1,
+        "output": 0
+      }
+    },
+EOF
+	fi
+	# remove last ,
+	sed -i '$ s/.$//' /tmp/videocapture_settings.json
+	echo '  ]' >> /tmp/videocapture_settings.json
+	echo '}' >> /tmp/videocapture_settings.json
 
 	# Setting generation finish
 }
