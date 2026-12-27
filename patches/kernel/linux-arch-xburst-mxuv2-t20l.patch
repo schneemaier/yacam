@@ -1,0 +1,64 @@
+--- kernel-3.10.14/arch/mips/xburst/core/prom.c
++++ kernel-3.10.14/arch/mips/xburst/core/prom.c
+@@ -18,9 +18,13 @@
+ #include <linux/init.h>
+ #include <linux/string.h>
+ #include <linux/sched.h>
++#include <linux/irqflags.h>
++#include <linux/notifier.h>
+ #include <asm/bootinfo.h>
+ #include <asm/cop2.h>
+ #include <asm/current.h>
++#include <asm/mipsregs.h>
++#include <asm/processor.h>
+ 
+ #include <soc/base.h>
+ 
+@@ -69,3 +73,41 @@
+ {
+ 	return &(current->thread.cp2);
+ }
++
++#if defined(CONFIG_MACH_XBURST)
++/*
++ * Fallback CU2 (MXU2 SIMD) exception handler for T20L/non-licensed eFuse SoCs.
++ *
++ * Ingenic's proprietary mxu-v2-ex.obj registers xburst_mxu_call at priority 0
++ * and rejects CU2_EXCEPTION with NOTIFY_DONE (falling through to SIGILL) when
++ * the SoC eFuse hash mismatches (e.g. T20L, CPM_CPSPR=0x0110) and the faulting
++ * instruction is not the 4-word magic unlock sequence. libimp's H.264 rate
++ * controller (jzm_enc_api_nofpic_t20.o) executes MXU2 directly in Encoder-0.
++ *
++ * Running at priority -1 keeps mxu-v2-ex.obj's normal path first on T20/T20X
++ * while enabling ST0_CU2 and setting bit 31 of cp2->mxu_csr (required by
++ * xburst_cop2_save during context switches) before default_cu2_call sends SIGILL.
++ */
++static int xburst_t20l_mxu_cu2_call(struct notifier_block *nfb,
++				    unsigned long action, void *data)
++{
++	unsigned long flags;
++	unsigned int status;
++	struct xburst_cop2_state *cp2;
++
++	if (action != CU2_EXCEPTION)
++		return NOTIFY_DONE;
++
++	local_irq_save(flags);
++	cp2 = get_current_cp2();
++	cp2->mxu_csr |= 0x80000000U;
++	KSTK_STATUS(current) |= ST0_CU2;
++	status = read_c0_status();
++	write_c0_status(status | ST0_CU2);
++	xburst_cop2_restore(cp2);
++	write_c0_status(status & ~ST0_CU2);
++	local_irq_restore(flags);
++
++	return NOTIFY_STOP;
++}
++
++static int __init xburst_t20l_mxu_cu2_setup(void)
++{
++	return cu2_notifier(xburst_t20l_mxu_cu2_call, -1);
++}
++early_initcall(xburst_t20l_mxu_cu2_setup);
++#endif
