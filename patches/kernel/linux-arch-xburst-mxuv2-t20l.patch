@@ -14,7 +14,7 @@
  
  #include <soc/base.h>
  
-@@ -69,3 +73,41 @@
+@@ -69,3 +73,47 @@
  {
  	return &(current->thread.cp2);
  }
