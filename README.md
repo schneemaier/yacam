@@ -39,7 +39,7 @@ TBD
 
 1. Connect to the camera at http://camera_IP:8080/?action=stream for the MJPEG stream
 2. Connect to the camera at http://camera_IP:8080/?action=snapshot for a snapshot picture
-3. Connect to the camera at rtsp://192.168.10.237:8554/video3_unicast with VLC for the rtsp stream
+3. Connect to the camera at rtsp://camera_IP:8554/main (main stream) or rtsp://camera_IP:8554/sub (sub stream) with VLC for the RTSP stream
 Default username and password for the streams is yacam/yacam
 
 ## Settings

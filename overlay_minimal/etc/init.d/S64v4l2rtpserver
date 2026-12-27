@@ -24,20 +24,18 @@ start_v4l2rtsp() {
 	if ! ps | grep -wq '[v]4l2rtspserver'; then
 		DEVICES=""
 		VIDNUM=3
-		AUDIO_ATTACHED=0
 		AUDIO_READY=0
 		if [ "$ENABLE_AUDIO" = "1" ] && grep -qE "RUNNING|PREPARED" /proc/asound/card0/pcm0p/sub0/status 2>/dev/null; then
 			AUDIO_READY=1
 		fi
-		# Loop through devices to see if they're enabled and add them to rtspserver options
+		# Build device list with fixed /main and /sub RTSP URLs regardless of enabled stream combination
 		if [ "$ENABLE_MAIN_RTSP" = "1" ]
 		then
-			DEVICES="/dev/video$VIDNUM"
-			if [ "$AUDIO_READY" = "1" ] && [ "$AUDIO_ATTACHED" = "0" ]
-			then
-				DEVICES="${DEVICES},hw:0,1,0"
-				AUDIO_ATTACHED=1
+			MAIN_DEV="/dev/video$VIDNUM"
+			if [ "$AUDIO_READY" = "1" ]; then
+				MAIN_DEV="${MAIN_DEV},hw:0,1,0"
 			fi
+			DEVICES="${MAIN_DEV}=main"
 			VIDNUM=$((VIDNUM+1))
 		fi
 		if [ "$ENABLE_MJPEG" = "1" ]
@@ -46,10 +44,14 @@ start_v4l2rtsp() {
 		fi
 		if [ "$ENABLE_SUB_RTSP" = "1" ]
 		then
-			DEVICES="$DEVICES /dev/video$VIDNUM"
-			if [ "$AUDIO_READY" = "1" ] && [ "$AUDIO_ATTACHED" = "0" ]; then
-				DEVICES="${DEVICES},hw:0,1,0"
-				AUDIO_ATTACHED=1
+			SUB_DEV="/dev/video$VIDNUM"
+			if [ "$AUDIO_READY" = "1" ]; then
+				SUB_DEV="${SUB_DEV},hw:0,1,0"
+			fi
+			if [ -n "$DEVICES" ]; then
+				DEVICES="$DEVICES ${SUB_DEV}=sub"
+			else
+				DEVICES="${SUB_DEV}=sub"
 			fi
 		fi
 		if [ -z "$DEVICES" ]; then

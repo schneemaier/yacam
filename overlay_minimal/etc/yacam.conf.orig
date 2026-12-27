@@ -37,6 +37,8 @@ HTTPPROT=1
 
 # Enable audio on RTSP stream (0 - disable, 1 - enable)
 ENABLE_AUDIO=0
+# Audio gain: auto (AGC) or manual level 0-100
+AUDIO_GAIN=auto
 
 # Video orientation
 FLIP_VERTICAL=0

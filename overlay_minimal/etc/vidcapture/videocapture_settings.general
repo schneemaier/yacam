@@ -4,5 +4,6 @@
     "timestamp_24h": $TIME_24,
     "timestamp_location": $TIME_LOCATION,
     "show_timestamp": $TIMESTAMP,
-    "enable_audio": $ENABLE_AUDIO
+    "enable_audio": $ENABLE_AUDIO,
+    "audio_gain": $AUDIO_GAIN_NUM
   },

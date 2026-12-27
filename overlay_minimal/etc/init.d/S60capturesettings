@@ -19,9 +19,26 @@ start_settings() {
 		set -a
 		FPS=15
 		ENABLE_AUDIO=0
+		AUDIO_GAIN=auto
 		. /etc/yacam.conf
 		[ -z "$FPS" ] && FPS=15
 		[ -z "$ENABLE_AUDIO" ] && ENABLE_AUDIO=0
+		[ -z "$AUDIO_GAIN" ] && AUDIO_GAIN=auto
+		case "$AUDIO_GAIN" in
+			auto|AUTO)
+				AUDIO_GAIN_NUM=-1
+				;;
+			*[!0-9]*)
+				AUDIO_GAIN_NUM=-1
+				;;
+			*)
+				if [ "$AUDIO_GAIN" -ge 0 ] && [ "$AUDIO_GAIN" -le 100 ]; then
+					AUDIO_GAIN_NUM="$AUDIO_GAIN"
+				else
+					AUDIO_GAIN_NUM=-1
+				fi
+				;;
+		esac
 		set +a
 	else
 		echo "No config"

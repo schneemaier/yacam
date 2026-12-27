@@ -215,6 +215,33 @@ case "${ENABLE_AUDIO:-0}" in
                 ;;
 esac
 
+NAGAUTO=''
+NAG25=''
+NAG50=''
+NAG75=''
+NAG90=''
+NAG100=''
+case "${AUDIO_GAIN:-auto}" in
+        25)
+                NAG25=' selected'
+                ;;
+        50)
+                NAG50=' selected'
+                ;;
+        75)
+                NAG75=' selected'
+                ;;
+        90)
+                NAG90=' selected'
+                ;;
+        100)
+                NAG100=' selected'
+                ;;
+        *)
+                NAGAUTO=' selected'
+                ;;
+esac
+
 set +a
 
 envsubst < /var/www/wwwtpl/Config.tpl

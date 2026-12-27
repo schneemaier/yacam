@@ -172,6 +172,17 @@ Content-type: text/html
                 <option value='1'$NEAUD1>Enabled</option>
               </select></td>
             </tr>
+            <tr>
+              <td style='white-space:nowrap;align:left'>Audio Gain:</td>
+              <td><select id='NAUDIO_GAIN' name='NAUDIO_GAIN'>
+                <option value='auto'$NAGAUTO>Auto (AGC)</option>
+                <option value='25'$NAG25>Low (25%)</option>
+                <option value='50'$NAG50>Medium (50%)</option>
+                <option value='75'$NAG75>High (75%)</option>
+                <option value='90'$NAG90>Very High (90%)</option>
+                <option value='100'$NAG100>Max (100%)</option>
+              </select></td>
+            </tr>
 
             <tr>
               <td style='white-space:nowrap;align:left'>Stream authentication:</td>

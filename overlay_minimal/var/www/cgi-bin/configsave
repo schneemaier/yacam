@@ -32,6 +32,7 @@ NHOSTNAME=$(get_form_param "$POST_DATA" "NHOSTNAME")
 NENABLE_SCRIPTS=$(get_form_param "$POST_DATA" "NENABLE_SCRIPTS")
 NFPS=$(get_form_param "$POST_DATA" "NFPS")
 NENABLE_AUDIO=$(get_form_param "$POST_DATA" "NENABLE_AUDIO")
+NAUDIO_GAIN=$(get_form_param "$POST_DATA" "NAUDIO_GAIN")
 
 echo "Content-type: text/html"
 echo ""
@@ -207,6 +208,17 @@ then
 			CAPTURERESTART=1
 			RTSPRESTART=1
 			echo "      <p>RTSP Audio updated</p>"
+			;;
+	esac
+fi
+if [ -n "$NAUDIO_GAIN" ] && [ "$NAUDIO_GAIN" != "${AUDIO_GAIN:-auto}" ]
+then
+	case "$NAUDIO_GAIN" in
+		auto|0|25|50|75|90|100)
+			set_conf_value /etc/yacam.conf AUDIO_GAIN "$NAUDIO_GAIN" 0
+			CAPTURERESTART=1
+			RTSPRESTART=1
+			echo "      <p>Audio Gain updated to $NAUDIO_GAIN</p>"
 			;;
 	esac
 fi

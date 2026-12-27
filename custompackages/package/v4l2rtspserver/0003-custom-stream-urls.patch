@@ -1,0 +1,158 @@
+--- a/main.cpp	2026-12-27 05:01:01.054867618 +0000
++++ b/main.cpp	2026-12-27 05:02:05.907121852 +0000
+@@ -20,6 +20,7 @@
+ #include <sys/ioctl.h>
+ #include <dirent.h>
+ 
++#include <map>
+ #include <sstream>
+ 
+ // libv4l2
+@@ -72,13 +73,21 @@
+ }
+ 
+ // -------------------------------------------------------
+-//    split video,audio device
++//    split video,audio device and optional =url suffix
+ // -------------------------------------------------------
+-void decodeDevice(const std::string & device, std::string & videoDev, std::string & audioDev)
++void decodeDevice(const std::string & device, std::string & videoDev, std::string & audioDev, std::string & streamUrl)
+ {
+-	std::istringstream is(device);
+-	getline(is, videoDev, ',');						
+-	getline(is, audioDev);						
++	std::string devSpec(device);
++	size_t eqPos = devSpec.find('=');
++	if (eqPos != std::string::npos) {
++		streamUrl = devSpec.substr(eqPos + 1);
++		devSpec.erase(eqPos);
++	} else {
++		streamUrl.clear();
++	}
++	std::istringstream is(devSpec);
++	getline(is, videoDev, ',');
++	getline(is, audioDev);
+ }
+ 
+ std::string getDeviceName(const std::string & devicePath)
+@@ -273,7 +282,7 @@
+ #endif
+ 				
+ 				std::cout << "\t Devices :"                                                                                                    << std::endl;
+-				std::cout << "\t [V4L2 device][,ALSA device] : V4L2 capture device or/and ALSA capture device (default "<< dev_name << ")"     << std::endl;
++				std::cout << "\t [V4L2 device][,ALSA device][=url] : V4L2 capture device, optional ALSA capture device, optional stream url (default "<< dev_name << ")"     << std::endl;
+ 				exit(0);
+ 			}
+ 		}
+@@ -325,6 +334,9 @@
+ 		decodeMulticastUrl(maddr, destinationAddress, rtpPortNum, rtcpPortNum);	
+ 
+ 		std::list<V4l2Output*> outList;
++#ifdef HAVE_ALSA
++		std::map<std::string, StreamReplicator*> audioReplicatorMap;
++#endif
+ 		int nbSource = 0;
+ 		std::list<std::string>::iterator devIt;
+ 		for ( devIt=devList.begin() ; devIt!=devList.end() ; ++devIt)
+@@ -333,15 +345,31 @@
+ 			
+ 			std::string videoDev;
+ 			std::string audioDev;
+-			decodeDevice(deviceName, videoDev, audioDev);
++			std::string streamUrl;
++			decodeDevice(deviceName, videoDev, audioDev, streamUrl);
+ 			
+ 			std::string baseUrl;
++			std::string unicastUrl;
+ 			std::string output(outputFile);
+-			if (devList.size() > 1)
++			if (!streamUrl.empty())
+ 			{
+-				baseUrl = getDeviceName(videoDev);
++				unicastUrl = streamUrl;
++				baseUrl = streamUrl;
+ 				baseUrl.append("_");
+-				output.append(getDeviceName(videoDev));
++				if (!output.empty())
++				{
++					output.append(streamUrl);
++				}
++			}
++			else
++			{
++				if (devList.size() > 1)
++				{
++					baseUrl = getDeviceName(videoDev);
++					baseUrl.append("_");
++					output.append(getDeviceName(videoDev));
++				}
++				unicastUrl = baseUrl + url;
+ 			}
+ 
+ 			V4l2Output* out = NULL;
+@@ -357,26 +385,37 @@
+ 			// Init Audio Capture
+ 			StreamReplicator* audioReplicator = NULL;
+ #ifdef HAVE_ALSA
+-
+-
+-
+-			if (compressedAudioFmt == COMPRESSED_AUDIO_FMT_NONE) {
+-				compressor = new NullAudioCompressor();
+-				audioCompressors.push_back(compressor);
+-			}
+-
+-			if (compressedAudioFmt == COMPRESSED_AUDIO_FMT_MP3) {
+-				compressor = new MP3AudioCompressor(audioNbChannels, audioFreq);
+-				audioCompressors.push_back(compressor);
++			if (!audioDev.empty())
++			{
++				std::map<std::string, StreamReplicator*>::iterator audioIt = audioReplicatorMap.find(audioDev);
++				if (audioIt != audioReplicatorMap.end())
++				{
++					audioReplicator = audioIt->second;
++					LOG(NOTICE) << "Reusing ALSA Source..." << audioDev;
++				}
++				else
++				{
++					compressor = NULL;
++					if (compressedAudioFmt == COMPRESSED_AUDIO_FMT_NONE) {
++						compressor = new NullAudioCompressor();
++						audioCompressors.push_back(compressor);
++					}
++
++					if (compressedAudioFmt == COMPRESSED_AUDIO_FMT_MP3) {
++						compressor = new MP3AudioCompressor(audioNbChannels, audioFreq);
++						audioCompressors.push_back(compressor);
++					}
++
++					LOG(NOTICE) << "Using AudioCompressor: " << compressor;		
++
++					audioReplicator = rtspServer.CreateAudioReplicator(
++							audioDev, audioFmtList, audioFreq, audioNbChannels, verbose,
++							queueSize, useThread, compressor);
++					if (audioReplicator != NULL) {
++						audioReplicatorMap[audioDev] = audioReplicator;
++					}
++				}
+ 			}
+-
+-			LOG(NOTICE) << "Using AudioCompressor: " << compressor;		
+-
+-
+-			audioReplicator = rtspServer.CreateAudioReplicator(
+-					audioDev, audioFmtList, audioFreq, audioNbChannels, verbose,
+-					queueSize, useThread, compressor);
+-		
+ #endif
+ 					
+ 										
+@@ -393,7 +432,7 @@
+ 			}
+ 			
+ 			// Create Unicast Session
+-			nbSource += rtspServer.AddUnicastSession(baseUrl+url, videoReplicator, audioReplicator, compressedAudioFmt);		
++			nbSource += rtspServer.AddUnicastSession(unicastUrl, videoReplicator, audioReplicator, compressedAudioFmt);		
+ 			
+ 		}
+ 
