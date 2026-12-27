@@ -75,15 +75,30 @@ start_v4l2rtsp() {
 
 }
 
+stop_v4l2rtsp() {
+	if ps | grep -wq '[v]4l2rtspserver'; then
+		killall v4l2rtspserver 2>/dev/null || true
+		i=0
+		while ps | grep -wq '[v]4l2rtspserver' && [ "$i" -lt 5 ]; do
+			sleep 1
+			i=$((i+1))
+		done
+		if ps | grep -wq '[v]4l2rtspserver'; then
+			killall -9 v4l2rtspserver 2>/dev/null || true
+			sleep 1
+		fi
+	fi
+}
+
 case "$1" in
 	start)
 		start_v4l2rtsp
 		;;
 	stop)
-		killall v4l2rtspserver 2>/dev/null || true
+		stop_v4l2rtsp
 		;;
 	restart|reload)
-		killall v4l2rtspserver 2>/dev/null || true
+		stop_v4l2rtsp
 		start_v4l2rtsp
 		;;
 	*)
