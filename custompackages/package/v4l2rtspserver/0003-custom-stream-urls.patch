@@ -1,5 +1,5 @@
---- a/main.cpp	2026-12-27 05:01:01.054867618 +0000
-+++ b/main.cpp	2026-12-27 05:02:05.907121852 +0000
+--- a/main.cpp
++++ b/main.cpp
 @@ -20,6 +20,7 @@
  #include <sys/ioctl.h>
  #include <dirent.h>
@@ -90,17 +90,11 @@
  			}
  
  			V4l2Output* out = NULL;
-@@ -357,26 +385,37 @@
+@@ -357,20 +385,33 @@
  			// Init Audio Capture
  			StreamReplicator* audioReplicator = NULL;
  #ifdef HAVE_ALSA
--
--
--
--			if (compressedAudioFmt == COMPRESSED_AUDIO_FMT_NONE) {
--				compressor = new NullAudioCompressor();
--				audioCompressors.push_back(compressor);
--			}
+-			compressor = NULL;
 -
 -			if (compressedAudioFmt == COMPRESSED_AUDIO_FMT_MP3) {
 -				compressor = new MP3AudioCompressor(audioNbChannels, audioFreq);
@@ -116,10 +110,6 @@
 +				else
 +				{
 +					compressor = NULL;
-+					if (compressedAudioFmt == COMPRESSED_AUDIO_FMT_NONE) {
-+						compressor = new NullAudioCompressor();
-+						audioCompressors.push_back(compressor);
-+					}
 +
 +					if (compressedAudioFmt == COMPRESSED_AUDIO_FMT_MP3) {
 +						compressor = new MP3AudioCompressor(audioNbChannels, audioFreq);
@@ -147,7 +137,7 @@
  #endif
  					
  										
-@@ -393,7 +432,7 @@
+@@ -387,7 +428,7 @@
  			}
  			
  			// Create Unicast Session
