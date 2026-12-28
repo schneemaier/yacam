@@ -97,6 +97,7 @@ case "$1" in
 		then
 			/etc/init.d/S50httpd restart
 		fi
+		[ -x /usr/bin/play_sound.sh ] && /usr/bin/play_sound.sh event ap </dev/null >/dev/null 2>&1 &
 	else
 		logger -s "Using hostname: $HOSTNAME"
 		logger -s "Attempting DHCP"

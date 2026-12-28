@@ -15,7 +15,7 @@ Content-type: text/html
       <p>Version: $VERSION<p>
       <p>Build date: $BUILDDATE<p>
       <p>MAC Address: $MAC<p>
-      <p><a href="/cgi-bin/firmware">Firmware update</a></p>
+      <p><a href="/cgi-bin/firmware">Firmware update</a> | <a href="/cgi-bin/audio">Audio playback</a></p>
       <div></div>
       <p></p>
         <form action='/cgi-bin/configsave' method='POST'>
@@ -181,6 +181,24 @@ Content-type: text/html
                 <option value='75'$NAG75>High (75%)</option>
                 <option value='90'$NAG90>Very High (90%)</option>
                 <option value='100'$NAG100>Max (100%)</option>
+              </select></td>
+            </tr>
+            <tr>
+              <td style='white-space:nowrap;align:left'>Speaker Volume:</td>
+              <td><select id='NSPEAKER_VOLUME' name='NSPEAKER_VOLUME'>
+                <option value='0'$NSV0>Muted (0%)</option>
+                <option value='25'$NSV25>Low (25%)</option>
+                <option value='50'$NSV50>Medium (50%)</option>
+                <option value='70'$NSV70>Normal (70%)</option>
+                <option value='85'$NSV85>High (85%)</option>
+                <option value='100'$NSV100>Max (100%)</option>
+              </select></td>
+            </tr>
+            <tr>
+              <td style='white-space:nowrap;align:left'>System Event Sounds:</td>
+              <td><select id='NENABLE_EVENT_SOUNDS' name='NENABLE_EVENT_SOUNDS'>
+                <option value='0'$NEVS0>Disabled</option>
+                <option value='1'$NEVS1>Enabled</option>
               </select></td>
             </tr>
 

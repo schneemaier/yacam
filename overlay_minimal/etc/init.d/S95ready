@@ -1,0 +1,18 @@
+#!/bin/sh
+# Play boot-ready chime once all startup services have initialized
+
+case "$1" in
+  start)
+	if [ ! -f /tmp/ap.conf ] && [ -x /usr/bin/play_sound.sh ]; then
+		/usr/bin/play_sound.sh event boot </dev/null >/dev/null 2>&1 &
+	fi
+	;;
+  stop|restart|reload)
+	;;
+  *)
+	echo "Usage: $0 {start|stop|restart}"
+	exit 1
+	;;
+esac
+
+exit 0

@@ -33,6 +33,8 @@ NENABLE_SCRIPTS=$(get_form_param "$POST_DATA" "NENABLE_SCRIPTS")
 NFPS=$(get_form_param "$POST_DATA" "NFPS")
 NENABLE_AUDIO=$(get_form_param "$POST_DATA" "NENABLE_AUDIO")
 NAUDIO_GAIN=$(get_form_param "$POST_DATA" "NAUDIO_GAIN")
+NSPEAKER_VOLUME=$(get_form_param "$POST_DATA" "NSPEAKER_VOLUME")
+NENABLE_EVENT_SOUNDS=$(get_form_param "$POST_DATA" "NENABLE_EVENT_SOUNDS")
 
 echo "Content-type: text/html"
 echo ""
@@ -219,6 +221,28 @@ then
 			CAPTURERESTART=1
 			RTSPRESTART=1
 			echo "      <p>Audio Gain updated to $NAUDIO_GAIN</p>"
+			;;
+	esac
+fi
+if [ -n "$NSPEAKER_VOLUME" ] && [ "$NSPEAKER_VOLUME" != "${SPEAKER_VOLUME:-70}" ]
+then
+	case "$NSPEAKER_VOLUME" in
+		''|*[!0-9]*)
+			;;
+		*)
+			if [ "$NSPEAKER_VOLUME" -ge 0 ] && [ "$NSPEAKER_VOLUME" -le 100 ]; then
+				set_conf_value /etc/yacam.conf SPEAKER_VOLUME "$NSPEAKER_VOLUME" 0
+				echo "      <p>Speaker Volume updated to ${NSPEAKER_VOLUME}%</p>"
+			fi
+			;;
+	esac
+fi
+if [ -n "$NENABLE_EVENT_SOUNDS" ] && [ "$NENABLE_EVENT_SOUNDS" != "${ENABLE_EVENT_SOUNDS:-1}" ]
+then
+	case "$NENABLE_EVENT_SOUNDS" in
+		0|1)
+			set_conf_value /etc/yacam.conf ENABLE_EVENT_SOUNDS "$NENABLE_EVENT_SOUNDS" 0
+			echo "      <p>System Event Sounds updated</p>"
 			;;
 	esac
 fi

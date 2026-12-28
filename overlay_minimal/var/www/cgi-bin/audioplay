@@ -1,0 +1,198 @@
+#!/bin/sh
+# HTTP API & Web UI handler for YaCAM speaker audio playback
+#
+# GET  /cgi-bin/audioplay?chime=<name>[&vol=0..100]
+# GET  /cgi-bin/audioplay?tone=<freq>&ms=<dur>[&vol=0..100]
+# GET  /cgi-bin/audioplay?url=<http(s)://...>[&vol=0..100]
+# GET  /cgi-bin/audioplay?file=</sdcard/...|/user/...>[&vol=0..100]
+# GET  /cgi-bin/audioplay?stop=1
+# POST /cgi-bin/audioplay[?vol=0..100]  (multipart form upload OR raw WAV/MP3/etc binary body)
+
+if [ -f /etc/yacam.conf ]; then
+	. /etc/yacam.conf
+fi
+. /usr/bin/libconf.sh
+
+MAX_UPLOAD_KB=5120
+
+send_json() {
+	code="$1"
+	body="$2"
+	if [ "$code" != "200" ]; then
+		echo "Status: $code"
+	fi
+	echo "Content-type: application/json"
+	echo ""
+	echo "$body"
+}
+
+send_html_back() {
+	title="$1"
+	msg="$2"
+	echo "Content-type: text/html"
+	echo ""
+	cat <<EOF
+<!DOCTYPE html>
+<html lang='en'>
+  <head>
+    <title>${title}</title>
+    <meta charset='utf-8'>
+    <meta http-equiv='Refresh' content='2; Url=/cgi-bin/audio'>
+    <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
+    <style>body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}</style>
+  </head>
+  <body>
+    <div style='text-align:left;display:inline-block;min-width:340px;'>
+      <h2>${title}</h2>
+      <p>${msg}</p>
+      <p><a href='/cgi-bin/audio'>Back to Audio Playback</a></p>
+    </div>
+  </body>
+</html>
+EOF
+}
+
+VOL_PARAM=$(get_form_param "$QUERY_STRING" "vol")
+VOL="${SPEAKER_VOLUME:-70}"
+if [ -n "$VOL_PARAM" ]; then
+	case "$VOL_PARAM" in
+		''|*[!0-9]*)
+			send_json 400 '{"status":"error","message":"invalid vol parameter (expected 0-100)"}'
+			exit 0
+			;;
+		*)
+			if [ "$VOL_PARAM" -lt 0 ] || [ "$VOL_PARAM" -gt 100 ]; then
+				send_json 400 '{"status":"error","message":"vol out of range (0-100)"}'
+				exit 0
+			fi
+			VOL="$VOL_PARAM"
+			;;
+	esac
+fi
+
+if [ "$REQUEST_METHOD" = "POST" ]; then
+	TMP_FILE="/tmp/yacam_audio_post_$$.bin"
+	case "${CONTENT_TYPE:-}" in
+		multipart/form-data*)
+			CR=$(printf '\r')
+			IFS="$CR"
+			read -r delim_line
+			IFS=""
+			while read -r line; do
+				[ "$line" = "" ] && break
+				[ "$line" = "$CR" ] && break
+			done
+			dd bs=1024 count="$MAX_UPLOAD_KB" > "$TMP_FILE" 2>/dev/null
+			tail_len=$((${#delim_line} + 6))
+			filesize=$(wc -c < "$TMP_FILE")
+			if [ "$filesize" -le "$tail_len" ]; then
+				rm -f "$TMP_FILE"
+				send_html_back "Audio Upload Failed" "Uploaded file was empty or malformed."
+				exit 0
+			fi
+			dd if="$TMP_FILE" skip=$((filesize - tail_len)) bs=1 count=1000 > "$TMP_FILE.tail" 2>/dev/null
+			printf "\r\n%s--\r\n" "$delim_line" > "$TMP_FILE.tail.expected"
+			if ! diff -q "$TMP_FILE.tail" "$TMP_FILE.tail.expected" >/dev/null 2>&1; then
+				rm -f "$TMP_FILE" "$TMP_FILE.tail" "$TMP_FILE.tail.expected"
+				send_html_back "Audio Upload Failed" "Malformed upload or file exceeded 5 MB limit."
+				exit 0
+			fi
+			rm -f "$TMP_FILE.tail" "$TMP_FILE.tail.expected"
+			dd of="$TMP_FILE" seek=$((filesize - tail_len)) bs=1 count=0 2>/dev/null
+			( /usr/bin/play_sound.sh file "$TMP_FILE" "$VOL" </dev/null >/dev/null 2>&1; rm -f "$TMP_FILE" ) &
+			send_html_back "Playing Audio" "Uploaded audio is now playing at ${VOL}% volume."
+			exit 0
+			;;
+		*)
+			dd bs=1024 count="$MAX_UPLOAD_KB" > "$TMP_FILE" 2>/dev/null
+			filesize=$(wc -c < "$TMP_FILE")
+			if [ "$filesize" -le 0 ]; then
+				rm -f "$TMP_FILE"
+				send_json 400 '{"status":"error","message":"empty POST body"}'
+				exit 0
+			fi
+			( /usr/bin/play_sound.sh file "$TMP_FILE" "$VOL" </dev/null >/dev/null 2>&1; rm -f "$TMP_FILE" ) &
+			send_json 200 "{\"status\":\"ok\",\"action\":\"post\",\"bytes\":${filesize},\"volume\":${VOL}}"
+			exit 0
+			;;
+	esac
+fi
+
+STOP_PARAM=$(get_form_param "$QUERY_STRING" "stop")
+CHIME_PARAM=$(get_form_param "$QUERY_STRING" "chime")
+TONE_PARAM=$(get_form_param "$QUERY_STRING" "tone")
+MS_PARAM=$(get_form_param "$QUERY_STRING" "ms")
+URL_PARAM=$(get_form_param "$QUERY_STRING" "url")
+FILE_PARAM=$(get_form_param "$QUERY_STRING" "file")
+
+if [ "$STOP_PARAM" = "1" ]; then
+	/usr/bin/play_sound.sh stop >/dev/null 2>&1
+	send_json 200 '{"status":"ok","action":"stop"}'
+	exit 0
+fi
+
+if [ -n "$CHIME_PARAM" ]; then
+	case "$CHIME_PARAM" in
+		boot|wifi|ap|ok|ding|alert|beep)
+			/usr/bin/play_sound.sh chime "$CHIME_PARAM" "$VOL" </dev/null >/dev/null 2>&1 &
+			send_json 200 "{\"status\":\"ok\",\"chime\":\"${CHIME_PARAM}\",\"volume\":${VOL}}"
+			;;
+		*)
+			send_json 400 '{"status":"error","message":"unknown chime (valid: boot, wifi, ap, ok, ding, alert, beep)"}'
+			;;
+	esac
+	exit 0
+fi
+
+if [ -n "$TONE_PARAM" ]; then
+	MS="${MS_PARAM:-250}"
+	case "${TONE_PARAM}${MS}" in
+		''|*[!0-9]*)
+			send_json 400 '{"status":"error","message":"tone and ms must be integers"}'
+			exit 0
+			;;
+	esac
+	if [ "$TONE_PARAM" -lt 100 ] || [ "$TONE_PARAM" -gt 7500 ] || [ "$MS" -lt 20 ] || [ "$MS" -gt 10000 ]; then
+		send_json 400 '{"status":"error","message":"tone (100-7500 Hz) or ms (20-10000) out of range"}'
+		exit 0
+	fi
+	/usr/bin/play_sound.sh tone "$TONE_PARAM" "$MS" "$VOL" </dev/null >/dev/null 2>&1 &
+	send_json 200 "{\"status\":\"ok\",\"tone\":${TONE_PARAM},\"ms\":${MS},\"volume\":${VOL}}"
+	exit 0
+fi
+
+if [ -n "$URL_PARAM" ]; then
+	case "$URL_PARAM" in
+		http://*|https://*)
+			/usr/bin/play_sound.sh url "$URL_PARAM" "$VOL" </dev/null >/dev/null 2>&1 &
+			send_json 200 "{\"status\":\"ok\",\"action\":\"url\",\"volume\":${VOL}}"
+			;;
+		*)
+			send_json 400 '{"status":"error","message":"url must start with http:// or https://"}'
+			;;
+	esac
+	exit 0
+fi
+
+if [ -n "$FILE_PARAM" ]; then
+	case "$FILE_PARAM" in
+		*..*)
+			send_json 400 '{"status":"error","message":"invalid file path"}'
+			exit 0
+			;;
+		/sdcard/*|/user/*)
+			if [ ! -f "$FILE_PARAM" ]; then
+				send_json 404 '{"status":"error","message":"audio file not found"}'
+				exit 0
+			fi
+			/usr/bin/play_sound.sh file "$FILE_PARAM" "$VOL" </dev/null >/dev/null 2>&1 &
+			send_json 200 "{\"status\":\"ok\",\"action\":\"file\",\"volume\":${VOL}}"
+			;;
+		*)
+			send_json 400 '{"status":"error","message":"file must be under /sdcard/ or /user/"}'
+			;;
+	esac
+	exit 0
+fi
+
+send_json 200 "{\"status\":\"ok\",\"speaker_volume\":${SPEAKER_VOLUME:-70},\"event_sounds\":${ENABLE_EVENT_SOUNDS:-1}}"

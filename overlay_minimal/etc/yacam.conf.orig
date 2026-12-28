@@ -39,6 +39,10 @@ HTTPPROT=1
 ENABLE_AUDIO=0
 # Audio gain: auto (AGC) or manual level 0-100
 AUDIO_GAIN=auto
+# Speaker playback volume (0 = muted, 1-100)
+SPEAKER_VOLUME=70
+# Enable built-in system event chimes (boot ready, AP mode, reset) (0 - disable, 1 - enable)
+ENABLE_EVENT_SOUNDS=1
 
 # Video orientation
 FLIP_VERTICAL=0

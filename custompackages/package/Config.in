@@ -1642,6 +1642,7 @@ menu "buildroot-packages [external repo]"
 	source "package/v4l2loopback/Config.in"
 	source "package/v4l2rtspserver/Config.in"
 	source "package/collections_c/Config.in"
+	source "package/yacam_audioplay/Config.in"
 
 endmenu
 

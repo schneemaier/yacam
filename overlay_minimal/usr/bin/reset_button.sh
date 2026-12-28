@@ -28,6 +28,7 @@ reset_system()
 
 	# 3 heartbeats to indicate successful reset
 	echo "heartbeat" > /sys/class/leds/led_blue/trigger
+	[ -x /usr/bin/play_sound.sh ] && /usr/bin/play_sound.sh event ok </dev/null >/dev/null 2>&1 &
 	sleep 3
 
 	echo "none" > /sys/class/leds/led_blue/trigger

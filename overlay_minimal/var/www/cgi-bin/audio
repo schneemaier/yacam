@@ -1,0 +1,129 @@
+#!/bin/sh
+
+if [ -f /etc/yacam.conf ]; then
+	. /etc/yacam.conf
+fi
+
+VOL="${SPEAKER_VOLUME:-70}"
+EV="${ENABLE_EVENT_SOUNDS:-1}"
+EV_TXT="Enabled"
+[ "$EV" = "0" ] && EV_TXT="Disabled"
+
+echo "Content-type: text/html"
+echo ""
+cat <<EOF
+<!DOCTYPE html>
+<html lang='en'>
+  <head>
+    <title>YaCAM Audio Playback</title>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
+    <style>
+      div,fieldset,input,select{padding:5px;font-size:1em;}
+      fieldset{background:#f2f2f2;border:1px solid #ccc;border-radius:0.3rem;margin-bottom:12px;}
+      p{margin:0.5em 0;}
+      input{width:100%;box-sizing:border-box;background:#ffffff;color:#000000;}
+      select{width:100%;background:#ffffff;color:#000000;}
+      body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}
+      button{border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.2rem;font-size:1.05rem;width:100%;cursor:pointer;margin:4px 0;}
+      button:hover{background:#0e70a4;}
+      .bred{background:#d43535;}.bred:hover{background:#931f1f;}
+      .bgrn{background:#47c266;}.bgrn:hover{background:#5aaf6f;}
+      .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+      a{text-decoration:none;}
+      pre{background:#eee;padding:8px;overflow-x:auto;font-size:0.8em;text-align:left;}
+      #status{min-height:1.4em;font-weight:bold;color:#0e70a4;}
+    </style>
+  </head>
+  <body>
+    <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;max-width:460px;'>
+      <h1>YaCAM Audio Playback</h1>
+      <p><a href='/cgi-bin/config'>Back to main page</a></p>
+      <p>Default Speaker Volume: <b>${VOL}%</b> | Event Sounds: <b>${EV_TXT}</b></p>
+
+      <fieldset>
+        <legend><b>Playback Volume</b></legend>
+        <select id='vol'>
+          <option value=''>Use Default (${VOL}%)</option>
+          <option value='25'>Low (25%)</option>
+          <option value='50'>Medium (50%)</option>
+          <option value='70'>Normal (70%)</option>
+          <option value='85'>High (85%)</option>
+          <option value='100'>Max (100%)</option>
+        </select>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>Test Chimes</b></legend>
+        <div class='grid'>
+          <button type='button' onclick='playChime("ding")'>Doorbell (Ding)</button>
+          <button type='button' onclick='playChime("boot")'>Boot Chime</button>
+          <button type='button' onclick='playChime("wifi")'>WiFi Connected</button>
+          <button type='button' onclick='playChime("ok")'>OK Chime</button>
+          <button type='button' onclick='playChime("alert")'>Alert</button>
+          <button type='button' onclick='playChime("beep")'>Beep</button>
+        </div>
+        <button type='button' class='bred' onclick='stopAudio()'>Stop Playback</button>
+        <p id='status'></p>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>Play Audio File (WAV / MP3 / OGG / AAC / FLAC)</b></legend>
+        <form id='uploadForm' action='/cgi-bin/audioplay' method='POST' enctype='multipart/form-data' onsubmit='prepUpload()'>
+          <p><input type='file' name='FILE' accept='audio/*,.wav,.mp3,.ogg,.aac,.m4a,.flac' required></p>
+          <button class='bgrn' type='submit'>Upload &amp; Play</button>
+        </form>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>Play Audio from URL (e.g. Home Assistant TTS)</b></legend>
+        <p><input type='url' id='audioUrl' placeholder='http://192.168.1.10:8123/api/tts_proxy/...'></p>
+        <button class='bgrn' type='button' onclick='playUrl()'>Fetch &amp; Play URL</button>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>HTTP API Examples</b></legend>
+        <pre>GET  /cgi-bin/audioplay?chime=ding&amp;vol=80
+GET  /cgi-bin/audioplay?tone=880&amp;ms=300&amp;vol=70
+GET  /cgi-bin/audioplay?url=http://host/tts.mp3&amp;vol=85
+GET  /cgi-bin/audioplay?file=/sdcard/clip.wav&amp;vol=80
+GET  /cgi-bin/audioplay?stop=1
+POST /cgi-bin/audioplay?vol=80  (raw WAV/MP3 body)</pre>
+      </fieldset>
+    </div>
+
+    <script>
+      function volQuery() {
+        var v = document.getElementById('vol').value;
+        return v ? '&vol=' + encodeURIComponent(v) : '';
+      }
+      function setStatus(msg) {
+        document.getElementById('status').textContent = msg;
+      }
+      function callApi(qs, label) {
+        setStatus(label + '...');
+        fetch('/cgi-bin/audioplay?' + qs)
+          .then(function(r) { return r.text(); })
+          .then(function(t) { setStatus(t); })
+          .catch(function(e) { setStatus('Error: ' + e); });
+      }
+      function playChime(name) {
+        callApi('chime=' + encodeURIComponent(name) + volQuery(), 'Playing ' + name);
+      }
+      function stopAudio() {
+        callApi('stop=1', 'Stopping');
+      }
+      function playUrl() {
+        var u = document.getElementById('audioUrl').value.trim();
+        if (!u) { setStatus('Enter an http:// or https:// URL'); return; }
+        callApi('url=' + encodeURIComponent(u) + volQuery(), 'Fetching & playing URL');
+      }
+      function prepUpload() {
+        var v = document.getElementById('vol').value;
+        var f = document.getElementById('uploadForm');
+        f.action = v ? '/cgi-bin/audioplay?vol=' + encodeURIComponent(v) : '/cgi-bin/audioplay';
+      }
+    </script>
+  </body>
+</html>
+EOF

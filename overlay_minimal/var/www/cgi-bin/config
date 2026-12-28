@@ -242,6 +242,44 @@ case "${AUDIO_GAIN:-auto}" in
                 ;;
 esac
 
+NSV0=''
+NSV25=''
+NSV50=''
+NSV70=''
+NSV85=''
+NSV100=''
+case "${SPEAKER_VOLUME:-70}" in
+        0)
+                NSV0=' selected'
+                ;;
+        25)
+                NSV25=' selected'
+                ;;
+        50)
+                NSV50=' selected'
+                ;;
+        85)
+                NSV85=' selected'
+                ;;
+        100)
+                NSV100=' selected'
+                ;;
+        *)
+                NSV70=' selected'
+                ;;
+esac
+
+NEVS0=''
+NEVS1=''
+case "${ENABLE_EVENT_SOUNDS:-1}" in
+        0)
+                NEVS0=' selected'
+                ;;
+        *)
+                NEVS1=' selected'
+                ;;
+esac
+
 set +a
 
 envsubst < /var/www/wwwtpl/Config.tpl
