@@ -1,8 +1,7 @@
 #!/bin/sh
 
-if [ -f /etc/yacam.conf ]; then
-	. /etc/yacam.conf
-fi
+. /usr/bin/libwww.sh
+yacam_load_sysinfo
 
 EN="${ENABLE_SCRIPTS:-1}"
 EN_TXT="Enabled"
@@ -22,7 +21,7 @@ cat <<EOF
 <!DOCTYPE html>
 <html lang='en'>
   <head>
-    <title>YaCAM Custom Scripts</title>
+    <title>${HOSTNAME} YaCAM Custom Scripts</title>
     <meta charset='utf-8'>
     <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
     <style>
@@ -31,11 +30,11 @@ cat <<EOF
       p{margin:0.5em 0;}
       input{width:100%;box-sizing:border-box;background:#ffffff;color:#000000;}
       body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}
-      button{border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.2rem;font-size:1.0rem;width:100%;cursor:pointer;margin:4px 0;}
-      button:hover{background:#0e70a4;}
+      button,a.btn{display:inline-block;border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.2rem;font-size:1.0rem;width:100%;cursor:pointer;margin:4px 0;text-align:center;text-decoration:none;box-sizing:border-box;}
+      button:hover,a.btn:hover{background:#0e70a4;}
       .bred{background:#d43535;}.bred:hover{background:#931f1f;}
       .bgrn{background:#47c266;}.bgrn:hover{background:#5aaf6f;}
-      .bsm{width:auto;padding:0 10px;line-height:1.8rem;font-size:0.9rem;margin:0 2px;}
+      .bsm{width:auto;padding:0 8px;line-height:1.8rem;font-size:0.85rem;margin:0 2px;}
       table.flist{width:100%;border-collapse:collapse;}
       table.flist td{padding:4px 2px;border-bottom:1px solid #ddd;vertical-align:middle;}
       a{text-decoration:none;}
@@ -44,8 +43,8 @@ cat <<EOF
   </head>
   <body>
     <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;max-width:480px;'>
-      <h1>YaCAM Custom Scripts</h1>
-      <p><a href='/cgi-bin/config'>Back to main page</a> | <a href='/cgi-bin/audio'>Audio playback</a></p>
+$(yacam_render_header scripts)
+      <h2>Custom Scripts</h2>
       <p>Custom Scripts on Boot: <b>${EN_TXT}</b> | Storage: <b>${USER_FREE}</b></p>
 
       <fieldset>
@@ -63,6 +62,8 @@ if [ "$USER_MOUNTED" = "1" ]; then
 		echo "          <tr>"
 		echo "            <td style='word-break:break-all;'>${fname} <span style='color:#666;font-size:0.85em;'>(${fsize})</span></td>"
 		echo "            <td style='white-space:nowrap;text-align:right;'>"
+		echo "              <a class='btn bsm bgrn' href='/cgi-bin/scriptsave?download=${fname}'>Download</a>"
+		echo "              <button type='button' class='bsm' onclick='renameScript(\"${fname}\")'>Rename</button>"
 		echo "              <button type='button' class='bsm bred' onclick='deleteScript(\"${fname}\")'>Delete</button>"
 		echo "            </td>"
 		echo "          </tr>"
@@ -95,6 +96,20 @@ cat <<'EOF'
     <script>
       function setStatus(msg) {
         document.getElementById('status').textContent = msg;
+      }
+      function renameScript(name) {
+        var next = prompt('Rename ' + name + ' to (.sh):', name);
+        if (!next || next === name) return;
+        fetch('/cgi-bin/scriptsave?rename=' + encodeURIComponent(name) + '&to=' + encodeURIComponent(next))
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            if (d.status === 'ok') {
+              window.location.reload();
+            } else {
+              setStatus('Rename error: ' + (d.message || 'failed'));
+            }
+          })
+          .catch(function(e) { setStatus('Rename error: ' + e); });
       }
       function deleteScript(name) {
         if (!confirm('Delete ' + name + ' from /user/scripts?')) return;

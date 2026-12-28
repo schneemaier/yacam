@@ -43,6 +43,7 @@
 #define LOCK_PATH_FALLBACK "/tmp/audioplay.lock"
 #define PID_PATH_PRIMARY  "/var/run/audioplay.pid"
 #define PID_PATH_FALLBACK "/tmp/audioplay.pid"
+#define ACTIVE_FLAG_PATH  "/tmp/audioplay.active"
 
 static volatile sig_atomic_t g_stop = 0;
 
@@ -822,6 +823,7 @@ int main(int argc, char **argv) {
 
     if (stop_only) {
         stop_running_instance();
+        unlink(ACTIVE_FLAG_PATH);
         return 0;
     }
 
@@ -850,6 +852,12 @@ int main(int argc, char **argv) {
         }
         lock_fd = acquire_lock();
         write_pid_file();
+        /* Signal videocapture to mute mic (half-duplex) before speaker amp wakes up */
+        int afd = open(ACTIVE_FLAG_PATH, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        if (afd >= 0) {
+            close(afd);
+            usleep(45000); /* 45 ms allows one 40 ms AI frame to ramp mic smoothly to 0 */
+        }
     }
 
     audio_sink_t sink;
@@ -881,6 +889,7 @@ int main(int argc, char **argv) {
     }
 
     if (!output_path) {
+        unlink(ACTIVE_FLAG_PATH);
         remove_pid_file();
         if (lock_fd >= 0) {
             flock(lock_fd, LOCK_UN);

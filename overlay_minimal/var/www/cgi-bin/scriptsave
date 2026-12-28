@@ -1,5 +1,5 @@
 #!/bin/sh
-# Handler for uploading, deleting, and restarting custom scripts in /user/scripts
+# Handler for uploading, downloading, renaming, deleting, and restarting custom scripts in /user/scripts
 
 . /usr/bin/libconf.sh
 
@@ -45,6 +45,7 @@ EOF
 
 sanitize_script_name() {
 	raw="$1"
+	auto_ext="${2:-0}"
 	base=$(printf '%s' "$raw" | sed 's|.*[/\\]||')
 	clean=$(printf '%s' "$base" | tr -cd 'A-Za-z0-9._-')
 	case "$clean" in
@@ -57,7 +58,11 @@ sanitize_script_name() {
 			return
 			;;
 		*)
-			echo ""
+			if [ "$auto_ext" = "1" ]; then
+				echo "${clean}.sh"
+			else
+				echo ""
+			fi
 			return
 			;;
 	esac
@@ -104,7 +109,7 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
 	rm -f "$TMP_FILE.tail" "$TMP_FILE.tail.expected"
 	dd of="$TMP_FILE" seek=$((filesize - tail_len)) bs=1 count=0 2>/dev/null
 
-	SAFE_NAME=$(sanitize_script_name "$ORIG_NAME")
+	SAFE_NAME=$(sanitize_script_name "$ORIG_NAME" 0)
 	if [ -z "$SAFE_NAME" ]; then
 		rm -f "$TMP_FILE"
 		send_html_back "Script Upload Failed" "Filename must end in .sh and contain only letters, digits, ., _, or -."
@@ -129,8 +134,61 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
 	exit 0
 fi
 
+DOWNLOAD_PARAM=$(get_form_param "$QUERY_STRING" "download")
+RENAME_PARAM=$(get_form_param "$QUERY_STRING" "rename")
+TO_PARAM=$(get_form_param "$QUERY_STRING" "to")
 DELETE_PARAM=$(get_form_param "$QUERY_STRING" "delete")
 RESTART_PARAM=$(get_form_param "$QUERY_STRING" "restart")
+
+if [ -n "$DOWNLOAD_PARAM" ]; then
+	case "$DOWNLOAD_PARAM" in
+		*/*|*..*|.*|'')
+			send_json 400 '{"status":"error","message":"invalid script filename"}'
+			exit 0
+			;;
+	esac
+	TARGET="${SCRIPTS_DIR}/${DOWNLOAD_PARAM}"
+	if [ ! -f "$TARGET" ]; then
+		send_json 404 '{"status":"error","message":"script not found in /user/scripts"}'
+		exit 0
+	fi
+	echo "Content-Type: application/octet-stream"
+	echo "Content-Disposition: attachment; filename=\"${DOWNLOAD_PARAM}\""
+	echo ""
+	cat "$TARGET"
+	exit 0
+fi
+
+if [ -n "$RENAME_PARAM" ]; then
+	case "$RENAME_PARAM" in
+		*/*|*..*|.*|'')
+			send_json 400 '{"status":"error","message":"invalid source filename"}'
+			exit 0
+			;;
+	esac
+	SRC="${SCRIPTS_DIR}/${RENAME_PARAM}"
+	if [ ! -f "$SRC" ]; then
+		send_json 404 '{"status":"error","message":"source script not found"}'
+		exit 0
+	fi
+	NEW_NAME=$(sanitize_script_name "$TO_PARAM" 1)
+	if [ -z "$NEW_NAME" ]; then
+		send_json 400 '{"status":"error","message":"invalid new filename (letters, digits, ., _, - only)"}'
+		exit 0
+	fi
+	DST="${SCRIPTS_DIR}/${NEW_NAME}"
+	if [ -e "$DST" ]; then
+		send_json 409 '{"status":"error","message":"target script already exists"}'
+		exit 0
+	fi
+	if mv "$SRC" "$DST"; then
+		chmod 0755 "$DST"
+		send_json 200 "{\"status\":\"ok\",\"action\":\"rename\",\"from\":\"${RENAME_PARAM}\",\"to\":\"${NEW_NAME}\"}"
+	else
+		send_json 500 '{"status":"error","message":"failed to rename script"}'
+	fi
+	exit 0
+fi
 
 if [ -n "$DELETE_PARAM" ]; then
 	case "$DELETE_PARAM" in

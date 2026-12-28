@@ -59,10 +59,16 @@ play_local_file() {
 	fi
 
 	if [ -x /usr/bin/ffmpeg ]; then
+		ERR_LOG="/tmp/yacam_ffmpeg_err_$$.log"
 		/usr/bin/ffmpeg -nostdin -hide_banner -loglevel error -i "$path" \
-			-vn -f s16le -acodec pcm_s16le -ac 1 -ar 16000 pipe:1 \
+			-vn -f s16le -acodec pcm_s16le -ac 1 -ar 16000 pipe:1 2>"$ERR_LOG" \
 			| /usr/bin/audioplay -i -v "$vol" --raw -r 16000 -c 1 -f s16le -
-		return $?
+		rc=$?
+		if [ -s "$ERR_LOG" ]; then
+			logger -t play_sound "$(cat "$ERR_LOG")" 2>/dev/null || cat "$ERR_LOG" >&2
+		fi
+		rm -f "$ERR_LOG"
+		return $rc
 	fi
 
 	echo "Unsupported non-WAV audio format and ffmpeg not available" >&2

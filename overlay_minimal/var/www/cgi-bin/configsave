@@ -33,6 +33,7 @@ NENABLE_SCRIPTS=$(get_form_param "$POST_DATA" "NENABLE_SCRIPTS")
 NFPS=$(get_form_param "$POST_DATA" "NFPS")
 NENABLE_AUDIO=$(get_form_param "$POST_DATA" "NENABLE_AUDIO")
 NAUDIO_GAIN=$(get_form_param "$POST_DATA" "NAUDIO_GAIN")
+NAUDIO_AGC_MAX=$(get_form_param "$POST_DATA" "NAUDIO_AGC_MAX")
 NSPEAKER_VOLUME=$(get_form_param "$POST_DATA" "NSPEAKER_VOLUME")
 NENABLE_EVENT_SOUNDS=$(get_form_param "$POST_DATA" "NENABLE_EVENT_SOUNDS")
 
@@ -221,6 +222,21 @@ then
 			CAPTURERESTART=1
 			RTSPRESTART=1
 			echo "      <p>Audio Gain updated to $NAUDIO_GAIN</p>"
+			;;
+	esac
+fi
+if [ -n "$NAUDIO_AGC_MAX" ] && [ "$NAUDIO_AGC_MAX" != "${AUDIO_AGC_MAX:-50}" ]
+then
+	case "$NAUDIO_AGC_MAX" in
+		''|*[!0-9]*)
+			;;
+		*)
+			if [ "$NAUDIO_AGC_MAX" -ge 1 ] && [ "$NAUDIO_AGC_MAX" -le 100 ]; then
+				set_conf_value /etc/yacam.conf AUDIO_AGC_MAX "$NAUDIO_AGC_MAX" 0
+				CAPTURERESTART=1
+				RTSPRESTART=1
+				echo "      <p>AGC Max Limit updated to ${NAUDIO_AGC_MAX}%</p>"
+			fi
 			;;
 	esac
 fi

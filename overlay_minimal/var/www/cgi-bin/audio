@@ -1,8 +1,7 @@
 #!/bin/sh
 
-if [ -f /etc/yacam.conf ]; then
-	. /etc/yacam.conf
-fi
+. /usr/bin/libwww.sh
+yacam_load_sysinfo
 
 VOL="${SPEAKER_VOLUME:-70}"
 EV="${ENABLE_EVENT_SOUNDS:-1}"
@@ -23,7 +22,7 @@ cat <<EOF
 <!DOCTYPE html>
 <html lang='en'>
   <head>
-    <title>YaCAM Audio Playback</title>
+    <title>${HOSTNAME} YaCAM Audio Playback</title>
     <meta charset='utf-8'>
     <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
     <style>
@@ -48,8 +47,8 @@ cat <<EOF
   </head>
   <body>
     <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;max-width:480px;'>
-      <h1>YaCAM Audio Playback</h1>
-      <p><a href='/cgi-bin/config'>Back to main page</a> | <a href='/cgi-bin/scripts'>Custom scripts</a></p>
+$(yacam_render_header audio)
+      <h2>Audio Playback</h2>
       <p>Default Speaker Volume: <b>${VOL}%</b> | Event Sounds: <b>${EV_TXT}</b></p>
 
       <fieldset>

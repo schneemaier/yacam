@@ -39,6 +39,8 @@ HTTPPROT=1
 ENABLE_AUDIO=0
 # Audio gain: auto (AGC) or manual level 0-100
 AUDIO_GAIN=auto
+# AGC maximum boost ceiling when AUDIO_GAIN=auto (25=Low, 50=Medium, 75=High, 100=Max)
+AUDIO_AGC_MAX=50
 # Speaker playback volume (0 = muted, 1-100)
 SPEAKER_VOLUME=70
 # Enable built-in system event chimes (boot ready, AP mode, reset) (0 - disable, 1 - enable)

@@ -40,12 +40,14 @@ echo "Set64="$SET64" NET="$NET
 if [ "$SET64" == "1" ]
 then
 	echo "64MB"
+	echo "YaCAM 64MB" > $TARGET_DIR/etc/MODEL
 	sed -i "/MAIN_X_RES/c\MAIN_X_RES=1280" $TARGET_DIR/etc/yacam.conf.orig
 	sed -i "/MAIN_Y_RES/c\MAIN_Y_RES=720" $TARGET_DIR/etc/yacam.conf.orig
 	sed -i "/OTAFILE=/c\OTAFILE=demo_ota.64.tar" $TARGET_DIR/usr/bin/upgrade_yacam.sh
 	sed -i "/OTATYPE=/c\OTATYPE=XIAO64" $TARGET_DIR/usr/bin/upgrade_yacam.sh
 else
 	echo "128MB"
+	echo "YaCAM 128 MB" > $TARGET_DIR/etc/MODEL
 	sed -i "/MAIN_X_RES/c\MAIN_X_RES=1920" $TARGET_DIR/etc/yacam.conf.orig
 	sed -i "/MAIN_Y_RES/c\MAIN_Y_RES=1080" $TARGET_DIR/etc/yacam.conf.orig
 	sed -i "/OTAFILE=/c\OTAFILE=demo_ota.128.tar" $TARGET_DIR/usr/bin/upgrade_yacam.sh
@@ -62,6 +64,7 @@ then
 	rm -rf "${TARGET_DIR}/lib/modules/3.10.14/kernel/drivers/misc/motor"
 else
 	echo "ES"
+	echo "YaCAM PAN" > $TARGET_DIR/etc/MODEL
 	sed -i "/WIFI_MODULE/c\WIFI_MODULE=8189es" $TARGET_DIR/etc/yacam.conf.orig
 	sed -i "/OTAFILE=/c\OTAFILE=demo_ota.pan.tar" $TARGET_DIR/usr/bin/upgrade_yacam.sh
 	sed -i "/OTATYPE=/c\OTATYPE=PAN128" $TARGET_DIR/usr/bin/upgrade_yacam.sh

@@ -20,10 +20,12 @@ start_settings() {
 		FPS=15
 		ENABLE_AUDIO=0
 		AUDIO_GAIN=auto
+		AUDIO_AGC_MAX=50
 		. /etc/yacam.conf
 		[ -z "$FPS" ] && FPS=15
 		[ -z "$ENABLE_AUDIO" ] && ENABLE_AUDIO=0
 		[ -z "$AUDIO_GAIN" ] && AUDIO_GAIN=auto
+		[ -z "$AUDIO_AGC_MAX" ] && AUDIO_AGC_MAX=50
 		case "$AUDIO_GAIN" in
 			auto|AUTO)
 				AUDIO_GAIN_NUM=-1
@@ -36,6 +38,18 @@ start_settings() {
 					AUDIO_GAIN_NUM="$AUDIO_GAIN"
 				else
 					AUDIO_GAIN_NUM=-1
+				fi
+				;;
+		esac
+		case "$AUDIO_AGC_MAX" in
+			''|*[!0-9]*)
+				AUDIO_AGC_MAX_NUM=50
+				;;
+			*)
+				if [ "$AUDIO_AGC_MAX" -ge 1 ] && [ "$AUDIO_AGC_MAX" -le 100 ]; then
+					AUDIO_AGC_MAX_NUM="$AUDIO_AGC_MAX"
+				else
+					AUDIO_AGC_MAX_NUM=50
 				fi
 				;;
 		esac

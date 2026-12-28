@@ -10,12 +10,7 @@ Content-type: text/html
   </head>
   <body>
     <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;'>
-      <h1>$HOSTNAME YaCAM Setup</h1>
-      <p>Git Version: $GITVERSION<p>
-      <p>Version: $VERSION<p>
-      <p>Build date: $BUILDDATE<p>
-      <p>MAC Address: $MAC<p>
-      <p><a href="/cgi-bin/firmware">Firmware update</a> | <a href="/cgi-bin/audio">Audio playback</a> | <a href="/cgi-bin/scripts">Custom scripts</a></p>
+$YACAM_HEADER
       <div></div>
       <p></p>
         <form action='/cgi-bin/configsave' method='POST'>
@@ -199,6 +194,15 @@ Content-type: text/html
                 <option value='75'$NAG75>High (75%)</option>
                 <option value='90'$NAG90>Very High (90%)</option>
                 <option value='100'$NAG100>Max (100%)</option>
+              </select></td>
+            </tr>
+            <tr>
+              <td style='white-space:nowrap;align:left'>AGC Max Limit:</td>
+              <td><select id='NAUDIO_AGC_MAX' name='NAUDIO_AGC_MAX'>
+                <option value='25'$NAGM25>Low (25% / +17dB)</option>
+                <option value='50'$NAGM50>Medium (50% / +22dB)</option>
+                <option value='75'$NAGM75>High (75% / +27dB)</option>
+                <option value='100'$NAGM100>Max (100% / +32dB)</option>
               </select></td>
             </tr>
             <tr>
