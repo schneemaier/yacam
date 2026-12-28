@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Firmware target (128 = Wyze V2, PAN = Wyze Pan V1, 64 = Xiaofang 1S 64M, all = all 3, image-only = builder image only)'
+        description: 'Firmware target (128 = Wyze V2, PAN = Wyze Pan V1, 128+PAN = both in parallel, 64 = Xiaofang 1S 64M, all = all 3, image-only = builder image only)'
         required: true
         default: '128'
         type: choice
         options:
           - '128'
           - 'PAN'
+          - '128+PAN'
           - '64'
           - 'all'
           - 'image-only'
@@ -20,8 +21,6 @@ on:
     paths:
       - 'Dockerfile'
       - '.github/workflows/docker-image.yml'
-  release:
-    types: [published]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -44,13 +43,14 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_TARGET: ${{ inputs.target }}
         run: |
-          if [ "$EVENT_NAME" = "release" ]; then
-            echo 'targets=["128","PAN","64"]' >> "$GITHUB_OUTPUT"
-            echo 'build_firmware=true' >> "$GITHUB_OUTPUT"
-          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             case "$INPUT_TARGET" in
               all)
                 echo 'targets=["128","PAN","64"]' >> "$GITHUB_OUTPUT"
+                echo 'build_firmware=true' >> "$GITHUB_OUTPUT"
+                ;;
+              128+PAN)
+                echo 'targets=["128","PAN"]' >> "$GITHUB_OUTPUT"
                 echo 'build_firmware=true' >> "$GITHUB_OUTPUT"
                 ;;
               image-only)
