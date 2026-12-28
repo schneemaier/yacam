@@ -31,7 +31,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p artifacts release-assets
-          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -D artifacts
+          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -p "yacam-firmware-*" -D artifacts
           find artifacts -type f \( -name 'demo.*.bin' -o -name 'demo_ota.*.tar' \) -exec cp {} release-assets/ \;
           ls -lh release-assets
           if [ -z "$(ls -A release-assets)" ]; then
