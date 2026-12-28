@@ -42,17 +42,21 @@ TBD
 3. Connect to the camera at rtsp://camera_IP:8554/main (main stream) or rtsp://camera_IP:8554/sub (sub stream) with VLC for the RTSP stream
 Default username and password for the streams is yacam/yacam
 
-### Audio Playback (Speaker)
-- **Web UI**: Open `http://camera_IP/cgi-bin/audio` to test built-in chimes, upload audio files (`WAV`, `MP3`, `OGG`, `AAC`, `FLAC`), or play audio from a URL.
-- **Speaker volume & event chimes**: Configure `SPEAKER_VOLUME` (`0` = muted, `1–100`) and `ENABLE_EVENT_SOUNDS` (`0`/`1`) on the main setup page or in `/etc/yacam.conf`.
+### Audio Playback (Speaker) & Custom Scripts
+- **Web UI**:
+  - Open `http://camera_IP/cgi-bin/audio` to test built-in chimes, manage saved `WAV`/`MP3` clips in `/user/audio` (upload, play, delete), upload & play one-off clips, or play audio from a URL.
+  - Open `http://camera_IP/cgi-bin/scripts` to upload, delete, and restart custom `.sh` scripts in `/user/scripts`.
+- **Audio settings**: Configure `AUDIO_GAIN`, `SPEAKER_VOLUME` (`0` = muted, `1–100`), and `ENABLE_EVENT_SOUNDS` (`0`/`1`) under **Audio Settings** on the main setup page or in `/etc/yacam.conf`.
 - **HTTP API** (uses Web UI Basic Auth when `HTTPPROT=1`):
   - Built-in chimes (`boot`, `wifi`, `ap`, `ok`, `ding`, `alert`, `beep`): `curl -u admin:admin "http://camera_IP/cgi-bin/audioplay?chime=ding&vol=80"`
   - Custom tone: `curl -u admin:admin "http://camera_IP/cgi-bin/audioplay?tone=880&ms=300&vol=70"`
   - Play from URL (e.g. Home Assistant TTS): `curl -u admin:admin "http://camera_IP/cgi-bin/audioplay?url=http://host/tts.mp3&vol=85"`
-  - Play uploaded raw file body: `curl -u admin:admin --data-binary @doorbell.wav "http://camera_IP/cgi-bin/audioplay?vol=80"`
-  - Play file on SD card / `/user`: `curl -u admin:admin "http://camera_IP/cgi-bin/audioplay?file=/sdcard/clip.wav&vol=80"`
+  - Play uploaded raw WAV/MP3 body: `curl -u admin:admin --data-binary @doorbell.wav "http://camera_IP/cgi-bin/audioplay?vol=80"`
+  - Save WAV/MP3 to `/user/audio`: `curl -u admin:admin --data-binary @doorbell.mp3 "http://camera_IP/cgi-bin/audioplay?save=1&name=doorbell.mp3"`
+  - Play saved file: `curl -u admin:admin "http://camera_IP/cgi-bin/audioplay?file=/user/audio/doorbell.mp3&vol=80"`
+  - List / delete `/user/audio` files: `curl -u admin:admin "http://camera_IP/cgi-bin/audioplay?list=1"` / `?delete=doorbell.mp3`
   - Stop playback: `curl -u admin:admin "http://camera_IP/cgi-bin/audioplay?stop=1"`
-- **CLI (SSH / custom scripts)**: `play_sound.sh chime ding 80`, `play_sound.sh file /sdcard/alert.mp3`, `play_sound.sh url http://host/tts.mp3`, or direct `audioplay --chime ding` / `audioplay --raw -r 16000 -c 1 -f s16le -`.
+- **CLI (SSH / custom scripts)**: `play_sound.sh chime ding 80`, `play_sound.sh file /user/audio/doorbell.mp3`, `play_sound.sh url http://host/tts.mp3`, or direct `audioplay --chime ding` / `audioplay --raw -r 16000 -c 1 -f s16le -`.
 
 ## Settings
 

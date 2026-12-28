@@ -119,6 +119,11 @@ then
 	rm -f /etc/upgraded.fsh
 fi
 
+# Ensure persistent /user subdirectories exist when /user partition is mounted
+if grep -q ' /user ' /proc/mounts 2>/dev/null; then
+	mkdir -p /user/scripts /user/audio
+fi
+
 # Setup hostname
 . /etc/yacam.conf
 printf '%s\n' "$HOSTNAME" > /tmp/hostname

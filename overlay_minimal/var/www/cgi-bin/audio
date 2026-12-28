@@ -9,6 +9,14 @@ EV="${ENABLE_EVENT_SOUNDS:-1}"
 EV_TXT="Enabled"
 [ "$EV" = "0" ] && EV_TXT="Disabled"
 
+USER_MOUNTED=0
+USER_FREE="not mounted"
+if grep -q ' /user ' /proc/mounts 2>/dev/null; then
+	USER_MOUNTED=1
+	mkdir -p /user/audio
+	USER_FREE=$(df -h /user | awk 'NR==2 {print $4 " free of " $2}')
+fi
+
 echo "Content-type: text/html"
 echo ""
 cat <<EOF
@@ -25,20 +33,23 @@ cat <<EOF
       input{width:100%;box-sizing:border-box;background:#ffffff;color:#000000;}
       select{width:100%;background:#ffffff;color:#000000;}
       body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}
-      button{border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.2rem;font-size:1.05rem;width:100%;cursor:pointer;margin:4px 0;}
+      button{border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.2rem;font-size:1.0rem;width:100%;cursor:pointer;margin:4px 0;}
       button:hover{background:#0e70a4;}
       .bred{background:#d43535;}.bred:hover{background:#931f1f;}
       .bgrn{background:#47c266;}.bgrn:hover{background:#5aaf6f;}
+      .bsm{width:auto;padding:0 10px;line-height:1.8rem;font-size:0.9rem;margin:0 2px;}
       .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+      table.flist{width:100%;border-collapse:collapse;}
+      table.flist td{padding:4px 2px;border-bottom:1px solid #ddd;vertical-align:middle;}
       a{text-decoration:none;}
       pre{background:#eee;padding:8px;overflow-x:auto;font-size:0.8em;text-align:left;}
       #status{min-height:1.4em;font-weight:bold;color:#0e70a4;}
     </style>
   </head>
   <body>
-    <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;max-width:460px;'>
+    <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;max-width:480px;'>
       <h1>YaCAM Audio Playback</h1>
-      <p><a href='/cgi-bin/config'>Back to main page</a></p>
+      <p><a href='/cgi-bin/config'>Back to main page</a> | <a href='/cgi-bin/scripts'>Custom scripts</a></p>
       <p>Default Speaker Volume: <b>${VOL}%</b> | Event Sounds: <b>${EV_TXT}</b></p>
 
       <fieldset>
@@ -68,15 +79,53 @@ cat <<EOF
       </fieldset>
 
       <fieldset>
-        <legend><b>Play Audio File (WAV / MP3 / OGG / AAC / FLAC)</b></legend>
+        <legend><b>Saved Audio Files (/user/audio)</b></legend>
+        <p style='font-size:0.85em;color:#555;'>Storage: ${USER_FREE}</p>
+EOF
+
+if [ "$USER_MOUNTED" = "1" ]; then
+	FOUND=0
+	echo "        <table class='flist'>"
+	for f in /user/audio/*; do
+		[ -f "$f" ] || continue
+		FOUND=1
+		fname=$(basename "$f")
+		fsize=$(ls -lh "$f" | awk '{print $5}')
+		echo "          <tr>"
+		echo "            <td style='word-break:break-all;'>${fname} <span style='color:#666;font-size:0.85em;'>(${fsize})</span></td>"
+		echo "            <td style='white-space:nowrap;text-align:right;'>"
+		echo "              <button type='button' class='bsm bgrn' onclick='playSaved(\"${fname}\")'>Play</button>"
+		echo "              <button type='button' class='bsm bred' onclick='deleteSaved(\"${fname}\")'>Delete</button>"
+		echo "            </td>"
+		echo "          </tr>"
+	done
+	if [ "$FOUND" = "0" ]; then
+		echo "          <tr><td colspan='2' style='color:#666;'>No audio files saved in /user/audio yet.</td></tr>"
+	fi
+	echo "        </table>"
+	cat <<'EOF'
+        <form action='/cgi-bin/audioplay?save=1' method='POST' enctype='multipart/form-data' style='margin-top:8px;'>
+          <p><input type='file' name='FILE' accept='.wav,.mp3,audio/wav,audio/mpeg' required></p>
+          <button class='bgrn' type='submit'>Upload to /user/audio (WAV / MP3)</button>
+        </form>
+EOF
+else
+	echo "        <p style='color:#b00;'>/user partition is not mounted.</p>"
+fi
+
+cat <<'EOF'
+      </fieldset>
+
+      <fieldset>
+        <legend><b>Quick Upload &amp; Play Once (WAV / MP3)</b></legend>
         <form id='uploadForm' action='/cgi-bin/audioplay' method='POST' enctype='multipart/form-data' onsubmit='prepUpload()'>
-          <p><input type='file' name='FILE' accept='audio/*,.wav,.mp3,.ogg,.aac,.m4a,.flac' required></p>
+          <p><input type='file' name='FILE' accept='.wav,.mp3,audio/wav,audio/mpeg' required></p>
           <button class='bgrn' type='submit'>Upload &amp; Play</button>
         </form>
       </fieldset>
 
       <fieldset>
-        <legend><b>Play Audio from URL (e.g. Home Assistant TTS)</b></legend>
+        <legend><b>Play Audio from URL (WAV / MP3, e.g. Home Assistant TTS)</b></legend>
         <p><input type='url' id='audioUrl' placeholder='http://192.168.1.10:8123/api/tts_proxy/...'></p>
         <button class='bgrn' type='button' onclick='playUrl()'>Fetch &amp; Play URL</button>
       </fieldset>
@@ -86,9 +135,11 @@ cat <<EOF
         <pre>GET  /cgi-bin/audioplay?chime=ding&amp;vol=80
 GET  /cgi-bin/audioplay?tone=880&amp;ms=300&amp;vol=70
 GET  /cgi-bin/audioplay?url=http://host/tts.mp3&amp;vol=85
-GET  /cgi-bin/audioplay?file=/sdcard/clip.wav&amp;vol=80
+GET  /cgi-bin/audioplay?file=/user/audio/clip.mp3&amp;vol=80
+GET  /cgi-bin/audioplay?delete=clip.mp3
 GET  /cgi-bin/audioplay?stop=1
-POST /cgi-bin/audioplay?vol=80  (raw WAV/MP3 body)</pre>
+POST /cgi-bin/audioplay?vol=80  (raw WAV/MP3 body)
+POST /cgi-bin/audioplay?save=1&amp;name=clip.mp3</pre>
       </fieldset>
     </div>
 
@@ -109,6 +160,15 @@ POST /cgi-bin/audioplay?vol=80  (raw WAV/MP3 body)</pre>
       }
       function playChime(name) {
         callApi('chime=' + encodeURIComponent(name) + volQuery(), 'Playing ' + name);
+      }
+      function playSaved(name) {
+        callApi('file=' + encodeURIComponent('/user/audio/' + name) + volQuery(), 'Playing ' + name);
+      }
+      function deleteSaved(name) {
+        if (!confirm('Delete ' + name + ' from /user/audio?')) return;
+        fetch('/cgi-bin/audioplay?delete=' + encodeURIComponent(name))
+          .then(function() { window.location.reload(); })
+          .catch(function(e) { setStatus('Delete error: ' + e); });
       }
       function stopAudio() {
         callApi('stop=1', 'Stopping');

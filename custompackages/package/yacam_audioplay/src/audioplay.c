@@ -295,10 +295,17 @@ static int sink_open(audio_sink_t *s, const char *output_path, int volume) {
     s->fd = -1;
     s->volume = volume;
 
-    if (volume < 20) {
-        s->sw_scale = (float)volume / 20.0f;
+    if (volume <= 0) {
+        s->sw_scale = 0.0f;
     } else {
-        s->sw_scale = 1.0f;
+        /*
+         * Perceptual logarithmic volume curve (-30 dB at 1% to 0 dB at 100%).
+         * On Wyze T20 boards the speaker amp is fed from fixed-gain LineOut,
+         * so hardware HP gain (GOL/GOR) has little/no effect above mid levels;
+         * scaling PCM in dB gives distinct, even steps across 1..100%.
+         */
+        double db = -30.0 * (1.0 - ((double)volume / 100.0));
+        s->sw_scale = (float)pow(10.0, db / 20.0);
     }
 
     if (output_path && strcmp(output_path, "-") == 0) {
@@ -350,10 +357,8 @@ static int sink_open(audio_sink_t *s, const char *output_path, int volume) {
         return -1;
     }
 
-    /* Set hardware analog DAC replay volume (0..100) */
-    int hw_vol = volume;
-    if (hw_vol < 1) hw_vol = 1;
-    if (hw_vol > 100) hw_vol = 100;
+    /* Keep hardware DAC/HP analog stage at full headroom (100); sw_scale controls volume */
+    int hw_vol = 100;
     if (ioctl(s->fd, SNDCTL_EXT_SET_REPLAY_VOLUME, &hw_vol) < 0) {
         int mfd = open(DEFAULT_MIXER_DEV, O_RDWR);
         if (mfd >= 0) {

@@ -15,7 +15,7 @@ Content-type: text/html
       <p>Version: $VERSION<p>
       <p>Build date: $BUILDDATE<p>
       <p>MAC Address: $MAC<p>
-      <p><a href="/cgi-bin/firmware">Firmware update</a> | <a href="/cgi-bin/audio">Audio playback</a></p>
+      <p><a href="/cgi-bin/firmware">Firmware update</a> | <a href="/cgi-bin/audio">Audio playback</a> | <a href="/cgi-bin/scripts">Custom scripts</a></p>
       <div></div>
       <p></p>
         <form action='/cgi-bin/configsave' method='POST'>
@@ -173,6 +173,24 @@ Content-type: text/html
               </select></td>
             </tr>
             <tr>
+              <td style='white-space:nowrap;align:left'>Stream authentication:</td>
+              <td><select id='NENABLE_AUTH' name='NENABLE_AUTH'>
+                <option value='0'$NAU0>Disabled</option>
+                <option value='1'$NAU1>Enabled</option>
+              </select></td>
+            </tr>
+            <tr>
+              <td style='white-space:nowrap;align:left'>Username:</td>
+              <td><input type='text' name='NUSERNAME' value='$USERNAME' placeholder=''></td>
+            </tr>
+            <tr>
+              <td style='white-space:nowrap;align:left'>Password:</td>
+              <td><input type='text' name='NPASSWORD' value='$PASSWORD' placeholder=''></td>
+            </tr>
+            <tr>
+              <td style='white-space:nowrap;align:left'><h3>Audio Settings</h3></td>
+            </tr>
+            <tr>
               <td style='white-space:nowrap;align:left'>Audio Gain:</td>
               <td><select id='NAUDIO_GAIN' name='NAUDIO_GAIN'>
                 <option value='auto'$NAGAUTO>Auto (AGC)</option>
@@ -201,21 +219,8 @@ Content-type: text/html
                 <option value='1'$NEVS1>Enabled</option>
               </select></td>
             </tr>
-
             <tr>
-              <td style='white-space:nowrap;align:left'>Stream authentication:</td>
-              <td><select id='NENABLE_AUTH' name='NENABLE_AUTH'>
-                <option value='0'$NAU0>Disabled</option>
-                <option value='1'$NAU1>Enabled</option>
-              </select></td>
-            </tr>
-            <tr>
-              <td style='white-space:nowrap;align:left'>Username:</td>
-              <td><input type='text' name='NUSERNAME' value='$USERNAME' placeholder=''></td>
-            </tr>
-            <tr>
-              <td style='white-space:nowrap;align:left'>Password:</td>
-              <td><input type='text' name='NPASSWORD' value='$PASSWORD' placeholder=''></td>
+              <td style='white-space:nowrap;align:left'><h3>Custom Scripts</h3></td>
             </tr>
             <tr>
               <td style='white-space:nowrap;align:left'>Enable Custom scripts:</td>

@@ -1,0 +1,158 @@
+#!/bin/sh
+# Handler for uploading, deleting, and restarting custom scripts in /user/scripts
+
+. /usr/bin/libconf.sh
+
+SCRIPTS_DIR="/user/scripts"
+MAX_UPLOAD_KB=512
+
+send_json() {
+	code="$1"
+	body="$2"
+	if [ "$code" != "200" ]; then
+		echo "Status: $code"
+	fi
+	echo "Content-type: application/json"
+	echo ""
+	echo "$body"
+}
+
+send_html_back() {
+	title="$1"
+	msg="$2"
+	echo "Content-type: text/html"
+	echo ""
+	cat <<EOF
+<!DOCTYPE html>
+<html lang='en'>
+  <head>
+    <title>${title}</title>
+    <meta charset='utf-8'>
+    <meta http-equiv='Refresh' content='2; Url=/cgi-bin/scripts'>
+    <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
+    <style>body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}</style>
+  </head>
+  <body>
+    <div style='text-align:left;display:inline-block;min-width:340px;'>
+      <h2>${title}</h2>
+      <p>${msg}</p>
+      <p><a href='/cgi-bin/scripts'>Back to Custom Scripts</a></p>
+    </div>
+  </body>
+</html>
+EOF
+}
+
+sanitize_script_name() {
+	raw="$1"
+	base=$(printf '%s' "$raw" | sed 's|.*[/\\]||')
+	clean=$(printf '%s' "$base" | tr -cd 'A-Za-z0-9._-')
+	case "$clean" in
+		''|.*)
+			echo ""
+			return
+			;;
+		*.sh|*.SH)
+			echo "$clean"
+			return
+			;;
+		*)
+			echo ""
+			return
+			;;
+	esac
+}
+
+if [ "$REQUEST_METHOD" = "POST" ]; then
+	if ! grep -q ' /user ' /proc/mounts 2>/dev/null; then
+		send_html_back "Script Upload Failed" "/user partition is not mounted."
+		exit 0
+	fi
+	mkdir -p "$SCRIPTS_DIR"
+
+	TMP_FILE="/tmp/yacam_script_post_$$.sh"
+	CR=$(printf '\r')
+	IFS="$CR"
+	read -r delim_line
+	IFS=""
+	ORIG_NAME=""
+	while read -r line; do
+		clean_line=$(printf '%s' "$line" | tr -d '\r')
+		[ -z "$clean_line" ] && break
+		case "$clean_line" in
+			*filename=*)
+				ORIG_NAME=$(printf '%s' "$clean_line" | sed -n 's/.*filename="\([^"]*\)".*/\1/p')
+				;;
+		esac
+	done
+
+	dd bs=1024 count="$MAX_UPLOAD_KB" > "$TMP_FILE" 2>/dev/null
+	tail_len=$((${#delim_line} + 6))
+	filesize=$(wc -c < "$TMP_FILE")
+	if [ "$filesize" -le "$tail_len" ]; then
+		rm -f "$TMP_FILE"
+		send_html_back "Script Upload Failed" "Uploaded file was empty or malformed."
+		exit 0
+	fi
+	dd if="$TMP_FILE" skip=$((filesize - tail_len)) bs=1 count=1000 > "$TMP_FILE.tail" 2>/dev/null
+	printf "\r\n%s--\r\n" "$delim_line" > "$TMP_FILE.tail.expected"
+	if ! diff -q "$TMP_FILE.tail" "$TMP_FILE.tail.expected" >/dev/null 2>&1; then
+		rm -f "$TMP_FILE" "$TMP_FILE.tail" "$TMP_FILE.tail.expected"
+		send_html_back "Script Upload Failed" "Malformed upload or script exceeded 512 KB limit."
+		exit 0
+	fi
+	rm -f "$TMP_FILE.tail" "$TMP_FILE.tail.expected"
+	dd of="$TMP_FILE" seek=$((filesize - tail_len)) bs=1 count=0 2>/dev/null
+
+	SAFE_NAME=$(sanitize_script_name "$ORIG_NAME")
+	if [ -z "$SAFE_NAME" ]; then
+		rm -f "$TMP_FILE"
+		send_html_back "Script Upload Failed" "Filename must end in .sh and contain only letters, digits, ., _, or -."
+		exit 0
+	fi
+
+	actual_size=$(wc -c < "$TMP_FILE")
+	need_kb=$(((actual_size + 1023) / 1024 + 32))
+	avail_kb=$(df -k /user | awk 'NR==2 {print $4}')
+	if [ -z "$avail_kb" ] || [ "$avail_kb" -lt "$need_kb" ]; then
+		rm -f "$TMP_FILE"
+		send_html_back "Script Upload Failed" "Not enough free space on /user (need ${need_kb} KB, have ${avail_kb:-0} KB)."
+		exit 0
+	fi
+
+	# Convert CRLF to LF and mark executable
+	tr -d '\r' < "$TMP_FILE" > "${SCRIPTS_DIR}/${SAFE_NAME}"
+	rm -f "$TMP_FILE"
+	chmod 0755 "${SCRIPTS_DIR}/${SAFE_NAME}"
+
+	send_html_back "Script Uploaded" "Saved <b>${SAFE_NAME}</b> to /user/scripts and marked executable."
+	exit 0
+fi
+
+DELETE_PARAM=$(get_form_param "$QUERY_STRING" "delete")
+RESTART_PARAM=$(get_form_param "$QUERY_STRING" "restart")
+
+if [ -n "$DELETE_PARAM" ]; then
+	case "$DELETE_PARAM" in
+		*/*|*..*|.*|'')
+			send_json 400 '{"status":"error","message":"invalid script filename"}'
+			exit 0
+			;;
+	esac
+	TARGET="${SCRIPTS_DIR}/${DELETE_PARAM}"
+	if [ ! -f "$TARGET" ]; then
+		send_json 404 '{"status":"error","message":"script not found in /user/scripts"}'
+		exit 0
+	fi
+	rm -f "$TARGET"
+	send_json 200 "{\"status\":\"ok\",\"action\":\"delete\",\"file\":\"${DELETE_PARAM}\"}"
+	exit 0
+fi
+
+if [ "$RESTART_PARAM" = "1" ]; then
+	/etc/init.d/S90scripts restart </dev/null >/dev/null 2>&1 &
+	send_json 200 '{"status":"ok","action":"restart"}'
+	exit 0
+fi
+
+send_json 400 '{"status":"error","message":"missing action"}'
