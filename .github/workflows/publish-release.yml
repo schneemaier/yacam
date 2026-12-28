@@ -1,0 +1,53 @@
+name: Publish YaCAM Release Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (must already exist as a draft or published release, e.g. v0.5)'
+        required: true
+        type: string
+      run_id:
+        description: 'Workflow run ID of Build YaCAM Firmware (Docker) containing the firmware artifacts'
+        required: true
+        type: string
+      publish:
+        description: 'Mark the release as published and latest after uploading assets'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  upload-assets:
+    name: Upload firmware assets to release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download firmware artifacts from build run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p artifacts release-assets
+          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -D artifacts
+          find artifacts -type f \( -name 'demo.*.bin' -o -name 'demo_ota.*.tar' \) -exec cp {} release-assets/ \;
+          ls -lh release-assets
+          if [ -z "$(ls -A release-assets)" ]; then
+            echo "No firmware release assets found in run ${{ inputs.run_id }}" >&2
+            exit 1
+          fi
+
+      - name: Upload assets to GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ inputs.tag }}" release-assets/* --clobber -R "${{ github.repository }}"
+
+      - name: Publish release
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "${{ inputs.tag }}" --draft=false --latest -R "${{ github.repository }}"
