@@ -1,0 +1,229 @@
+diff -Naur kernel-3.10.14/arch/mips/include/asm/asmmacro-32.h kernel-3.10.14-mod/arch/mips/include/asm/asmmacro-32.h
+--- kernel-3.10.14/arch/mips/include/asm/asmmacro-32.h	2018-09-21 14:41:22.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/include/asm/asmmacro-32.h	2026-12-29 23:45:04.476636635 +0000
+@@ -62,6 +62,7 @@
+ 	.macro  fpu_save_double thread status tmp
+ 	.set    push
+ 	.set    noreorder
++	.set    hardfloat
+ 	sll     \tmp, \status, 31 - _ST0_FR
+ 	bgez    \tmp, 2f
+ 	 nop
+@@ -117,6 +118,7 @@
+ 	.macro  fpu_restore_double thread status tmp
+ 	.set    push
+ 	.set    noreorder
++	.set    hardfloat
+ 	sll     \tmp, \status, 31 - _ST0_FR
+ 	bgez    \tmp, 1f                # 16 register mode?
+ 	 nop
+@@ -129,6 +131,8 @@
+ #else
+ 
+ 	.macro  fpu_save_double thread status tmp1=t0
++	.set	push
++	.set	hardfloat
+ 	cfc1	\tmp1,  fcr31
+ 	sdc1	$f0,  THREAD_FPR0(\thread)
+ 	sdc1	$f2,  THREAD_FPR2(\thread)
+@@ -147,6 +151,7 @@
+ 	sdc1	$f28, THREAD_FPR28(\thread)
+ 	sdc1	$f30, THREAD_FPR30(\thread)
+ 	sw	\tmp1, THREAD_FCR31(\thread)
++	.set	pop
+ 	.endm
+ 
+ 	.macro	fpu_save_single thread tmp=t0
+@@ -187,6 +192,8 @@
+ 	.endm
+ 
+ 	.macro	fpu_restore_double thread status tmp=t0
++	.set	push
++	.set	hardfloat
+ 	lw	\tmp, THREAD_FCR31(\thread)
+ 	ldc1	$f0,  THREAD_FPR0(\thread)
+ 	ldc1	$f2,  THREAD_FPR2(\thread)
+@@ -205,6 +212,7 @@
+ 	ldc1	$f28, THREAD_FPR28(\thread)
+ 	ldc1	$f30, THREAD_FPR30(\thread)
+ 	ctc1	\tmp, fcr31
++	.set	pop
+ 	.endm
+ 
+ 	.macro	fpu_restore_single thread tmp=t0
+diff -Naur kernel-3.10.14/arch/mips/kernel/r4k_fpu.S kernel-3.10.14-mod/arch/mips/kernel/r4k_fpu.S
+--- kernel-3.10.14/arch/mips/kernel/r4k_fpu.S	2018-09-21 14:41:27.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/kernel/r4k_fpu.S	2026-12-29 23:45:04.467744734 +0000
+@@ -22,6 +22,7 @@
+ 	.macro	EX insn, reg, src
+ 	.set	push
+ 	.set	nomacro
++	.set	hardfloat
+ .ex\@:	\insn	\reg, \src
+ 	.set	pop
+ 	.section __ex_table,"a"
+@@ -31,6 +32,7 @@
+ 
+ 	.set	noreorder
+ 	.set	mips3
++	.set	hardfloat
+ 
+ LEAF(_save_fp_context)
+ 	cfc1	t1, fcr31
+diff -Naur kernel-3.10.14/arch/mips/kernel/r4k_switch.S kernel-3.10.14-mod/arch/mips/kernel/r4k_switch.S
+--- kernel-3.10.14/arch/mips/kernel/r4k_switch.S	2018-09-21 14:41:27.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/kernel/r4k_switch.S	2026-12-29 23:45:04.470843303 +0000
+@@ -244,6 +244,8 @@
+ #endif /* CONFIG_64BIT */
+ 
+ #ifdef CONFIG_CPU_MIPS32
++	.set	push
++	.set	hardfloat
+ #ifdef CONFIG_CPU_MIPS32_R2
+ 	sll     t0, t0, 31 - _ST0_FR
+ 	bgez    t0, 2f                          # 16 / 32 register mode?
+@@ -290,6 +292,7 @@
+ 	mtc1	t1, $f29
+ 	mtc1	t1, $f30
+ 	mtc1	t1, $f31
++	.set	pop
+ 
+ #ifdef CONFIG_CPU_MIPS32_R2
+ 	bgez    t0, 1f                          # 16 / 32 register mode?
+@@ -297,6 +300,7 @@
+ 	move    t1, t3                          # move SNaN, DP high word
+ 	.set    push
+ 	.set    mips64r2
++	.set    hardfloat
+ 	mthc1   t1, $f0
+ 	mthc1   t1, $f1
+ 	mthc1   t1, $f2
+diff -Naur kernel-3.10.14/arch/mips/Makefile kernel-3.10.14-mod/arch/mips/Makefile
+--- kernel-3.10.14/arch/mips/Makefile	2018-09-21 14:41:25.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/Makefile	2026-12-29 23:45:04.466274624 +0000
+@@ -88,7 +88,7 @@
+ # crossformat linking we rely on the elf2ecoff tool for format conversion.
+ #
+ cflags-y			+= -G 0 -mno-abicalls -fno-pic -pipe
+-cflags-y			+= -msoft-float -Wa,-mhard-float
++cflags-y			+= -msoft-float
+ LDFLAGS_vmlinux			+= -G 0 -static -n -nostdlib
+ KBUILD_AFLAGS_MODULE		+= -mlong-calls
+ KBUILD_CFLAGS_MODULE		+= -mlong-calls
+diff -Naur kernel-3.10.14/include/linux/compiler-gcc5.h kernel-3.10.14-mod/include/linux/compiler-gcc5.h
+--- kernel-3.10.14/include/linux/compiler-gcc5.h	1970-01-01 00:00:00.000000000 +0000
++++ kernel-3.10.14-mod/include/linux/compiler-gcc5.h	2026-12-29 23:45:04.465952226 +0000
+@@ -0,0 +1,27 @@
++#ifndef __LINUX_COMPILER_H
++#error "Please don't include <linux/compiler-gcc5.h> directly, include <linux/compiler.h> instead."
++#endif
++
++#define __used			__attribute__((__used__))
++#define __must_check		__attribute__((warn_unused_result))
++#define __compiler_offsetof(a, b)	__builtin_offsetof(a, b)
++
++#define __cold			__attribute__((__cold__))
++#define __UNIQUE_ID(prefix)	__PASTE(__PASTE(__UNIQUE_ID_, prefix), __COUNTER__)
++
++#ifndef __CHECKER__
++# define __compiletime_warning(message) __attribute__((warning(message)))
++# define __compiletime_error(message) __attribute__((error(message)))
++#endif /* __CHECKER__ */
++
++#define unreachable() __builtin_unreachable()
++#define __noclone	__attribute__((__noclone__))
++#define __visible	__attribute__((externally_visible))
++
++#ifdef CONFIG_ARCH_USE_BUILTIN_BSWAP
++#define __HAVE_BUILTIN_BSWAP32__
++#define __HAVE_BUILTIN_BSWAP64__
++#define __HAVE_BUILTIN_BSWAP16__
++#endif /* CONFIG_ARCH_USE_BUILTIN_BSWAP */
++
++#define KASAN_ABI_VERSION 4
+diff -Naur kernel-3.10.14/include/linux/compiler-gcc.h kernel-3.10.14-mod/include/linux/compiler-gcc.h
+--- kernel-3.10.14/include/linux/compiler-gcc.h	2018-09-21 14:39:49.000000000 +0000
++++ kernel-3.10.14-mod/include/linux/compiler-gcc.h	2026-12-29 23:45:04.465758858 +0000
+@@ -97,10 +97,14 @@
+ #define __maybe_unused			__attribute__((unused))
+ #define __always_unused			__attribute__((unused))
+ 
++#if __GNUC__ >= 5
++#include <linux/compiler-gcc5.h>
++#else
+ #define __gcc_header(x) #x
+ #define _gcc_header(x) __gcc_header(linux/compiler-gcc##x.h)
+ #define gcc_header(x) _gcc_header(x)
+ #include gcc_header(__GNUC__)
++#endif
+ 
+ #if !defined(__noclone)
+ #define __noclone	/* not needed */
+diff -Naur kernel-3.10.14/include/linux/log2.h kernel-3.10.14-mod/include/linux/log2.h
+--- kernel-3.10.14/include/linux/log2.h	2018-09-21 14:39:46.000000000 +0000
++++ kernel-3.10.14-mod/include/linux/log2.h	2026-12-29 23:45:04.466036287 +0000
+@@ -85,7 +85,7 @@
+ #define ilog2(n)				\
+ (						\
+ 	__builtin_constant_p(n) ? (		\
+-		(n) < 1 ? ____ilog2_NaN() :	\
++		(n) < 1 ? 0 :	\
+ 		(n) & (1ULL << 63) ? 63 :	\
+ 		(n) & (1ULL << 62) ? 62 :	\
+ 		(n) & (1ULL << 61) ? 61 :	\
+diff -Naur kernel-3.10.14/Makefile kernel-3.10.14-mod/Makefile
+--- kernel-3.10.14/Makefile	2018-09-21 14:41:04.000000000 +0000
++++ kernel-3.10.14-mod/Makefile	2026-12-29 23:45:04.465500460 +0000
+@@ -241,7 +241,7 @@
+ 
+ HOSTCC       = gcc
+ HOSTCXX      = g++
+-HOSTCFLAGS   = -Wall -Wmissing-prototypes -Wstrict-prototypes -O2 -fomit-frame-pointer
++HOSTCFLAGS   = -Wall -Wmissing-prototypes -Wstrict-prototypes -O2 -fomit-frame-pointer -fcommon
+ HOSTCXXFLAGS = -O2
+ 
+ # Decide whether to build built-in, modular, or both.
+@@ -370,6 +370,7 @@
+ KBUILD_CPPFLAGS := -D__KERNEL__
+ 
+ KBUILD_CFLAGS   := -Wall -Wundef -Wstrict-prototypes -Wno-trigraphs \
++		   -std=gnu89 \
+ 		   -fno-strict-aliasing -fno-common \
+ 		   -Werror-implicit-function-declaration \
+ 		   -Wno-format-security \
+@@ -652,6 +653,23 @@
+ 
+ # disable pointer signed / unsigned warnings in gcc 4.0
+ KBUILD_CFLAGS += $(call cc-disable-warning, pointer-sign)
++KBUILD_CFLAGS += $(call cc-disable-warning, attribute-alias)
++KBUILD_CFLAGS += $(call cc-disable-warning, packed-not-aligned)
++KBUILD_CFLAGS += $(call cc-disable-warning, array-bounds)
++KBUILD_CFLAGS += $(call cc-disable-warning, stringop-overflow)
++KBUILD_CFLAGS += $(call cc-disable-warning, stringop-truncation)
++KBUILD_CFLAGS += $(call cc-disable-warning, address)
++KBUILD_CFLAGS += $(call cc-disable-warning, missing-attributes)
++KBUILD_CFLAGS += $(call cc-disable-warning, misleading-indentation)
++KBUILD_CFLAGS += $(call cc-disable-warning, implicit-fallthrough)
++KBUILD_CFLAGS += $(call cc-disable-warning, format-truncation)
++KBUILD_CFLAGS += $(call cc-disable-warning, format-overflow)
++KBUILD_CFLAGS += $(call cc-disable-warning, restrict)
++KBUILD_CFLAGS += $(call cc-disable-warning, dangling-pointer)
++KBUILD_CFLAGS += $(call cc-disable-warning, zero-length-bounds)
++KBUILD_CFLAGS += $(call cc-disable-warning, incompatible-pointer-types)
++KBUILD_CFLAGS += $(call cc-disable-warning, int-conversion)
++KBUILD_CFLAGS += $(call cc-disable-warning, old-style-declaration)
+ 
+ # disable invalid "can't wrap" optimizations for signed / pointers
+ KBUILD_CFLAGS	+= $(call cc-option,-fno-strict-overflow)
+diff -Naur kernel-3.10.14/scripts/dtc/dtc-lexer.lex.c_shipped kernel-3.10.14-mod/scripts/dtc/dtc-lexer.lex.c_shipped
+--- kernel-3.10.14/scripts/dtc/dtc-lexer.lex.c_shipped	2018-09-21 14:41:04.000000000 +0000
++++ kernel-3.10.14-mod/scripts/dtc/dtc-lexer.lex.c_shipped	2026-12-29 23:45:04.466184129 +0000
+@@ -637,7 +637,7 @@
+ #include "srcpos.h"
+ #include "dtc-parser.tab.h"
+ 
+-YYLTYPE yylloc;
++extern YYLTYPE yylloc;
+ 
+ /* CAUTION: this will stop working if we ever use yyless() or yyunput() */
+ #define	YY_USER_ACTION \

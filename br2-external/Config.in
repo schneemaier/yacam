@@ -1,0 +1,11 @@
+menu "YaCAM packages"
+	source "$BR2_EXTERNAL_YACAM_PATH/package/h264bitstream/Config.in"
+	source "$BR2_EXTERNAL_YACAM_PATH/package/ingenic-videocap/Config.in"
+	source "$BR2_EXTERNAL_YACAM_PATH/package/live555-legacy/Config.in"
+	source "$BR2_EXTERNAL_YACAM_PATH/package/v4l2cpp/Config.in"
+	source "$BR2_EXTERNAL_YACAM_PATH/package/v4l2rtspserver/Config.in"
+	source "$BR2_EXTERNAL_YACAM_PATH/package/yacam-audioplay/Config.in"
+	source "$BR2_EXTERNAL_YACAM_PATH/package/yacam-envsubst/Config.in"
+	source "$BR2_EXTERNAL_YACAM_PATH/package/yacam-mjpg-streamer/Config.in"
+	source "$BR2_EXTERNAL_YACAM_PATH/package/yacam-v4l2loopback/Config.in"
+endmenu

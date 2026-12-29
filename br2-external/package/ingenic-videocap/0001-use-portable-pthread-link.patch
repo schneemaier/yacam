@@ -1,0 +1,11 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -78,7 +78,7 @@
+ target_link_libraries(getimage ${CMAKE_FIND_ROOT_PATH}/usr/lib/libh264bitstream.so )
+ 
+ # Link libraries used by motor
+-target_link_libraries(motor ${CMAKE_FIND_ROOT_PATH}/usr/lib/libpthread.so )
++target_link_libraries(motor ${CMAKE_THREAD_LIBS_INIT} )
+ 
+ message(STATUS "CMAKE_THREAD_LIBS_INIT: ${CMAKE_THREAD_LIBS_INIT}")
+ 

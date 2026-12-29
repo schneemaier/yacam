@@ -1,0 +1,10 @@
+config BR2_PACKAGE_YACAM_V4L2LOOPBACK
+	bool "yacam-v4l2loopback (0.12.5 for Linux 3.10)"
+	depends on BR2_LINUX_KERNEL
+	help
+	  V4L2 loopback kernel module (0.12.5) compatible with Linux 3.10.14.
+
+	  https://github.com/umlaeute/v4l2loopback
+
+comment "yacam-v4l2loopback needs a Linux kernel to be built"
+	depends on !BR2_LINUX_KERNEL

@@ -10,10 +10,10 @@ shell: build
 	docker compose exec builder bash
 
 firmware-128: build
-	docker run --rm -v "$(CURDIR):/src" -v yacam_buildroot_dl:/yacam/build/buildroot-2016.02/dl $(IMAGE) /src/buildscripts/build_buildroot.sh 128
+	docker run --rm -v "$(CURDIR):/src" -v yacam_buildroot_dl:/yacam/build/buildroot/dl $(IMAGE) /src/buildscripts/build_buildroot.sh 128
 
 firmware-pan: build
-	docker run --rm -v "$(CURDIR):/src" -v yacam_buildroot_dl:/yacam/build/buildroot-2016.02/dl $(IMAGE) /src/buildscripts/build_buildroot.sh PAN
+	docker run --rm -v "$(CURDIR):/src" -v yacam_buildroot_dl:/yacam/build/buildroot/dl $(IMAGE) /src/buildscripts/build_buildroot.sh PAN
 
 firmware-64: build
-	docker run --rm -v "$(CURDIR):/src" -v yacam_buildroot_dl:/yacam/build/buildroot-2016.02/dl $(IMAGE) /src/buildscripts/build_buildroot.sh 64
+	docker run --rm -v "$(CURDIR):/src" -v yacam_buildroot_dl:/yacam/build/buildroot/dl $(IMAGE) /src/buildscripts/build_buildroot.sh 64

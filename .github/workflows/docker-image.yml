@@ -127,16 +127,16 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .buildroot-dl
-          key: buildroot-dl-${{ matrix.target }}-${{ hashFiles('config/ingenic_t20*defconfig', 'custompackages/package/**/*.mk') }}
+          key: buildroot-2025.02-dl-${{ matrix.target }}-${{ hashFiles('config/ingenic_t20*defconfig', 'br2-external/package/**/*.mk') }}
           restore-keys: |
-            buildroot-dl-${{ matrix.target }}-
-            buildroot-dl-
+            buildroot-2025.02-dl-${{ matrix.target }}-
+            buildroot-2025.02-dl-
 
       - name: Build YaCAM firmware (${{ matrix.target }})
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/src" \
-            -v "${{ github.workspace }}/.buildroot-dl:/yacam/build/buildroot-2016.02/dl" \
+            -v "${{ github.workspace }}/.buildroot-dl:/yacam/build/buildroot/dl" \
             yacam/yacam:latest \
             /src/buildscripts/build_buildroot.sh "${{ matrix.target }}"
 

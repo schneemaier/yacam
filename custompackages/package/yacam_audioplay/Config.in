@@ -1,6 +1,0 @@
-config BR2_PACKAGE_YACAM_AUDIOPLAY
-	bool "yacam_audioplay"
-	help
-	  Lightweight OSS audio playback utility for Ingenic T20 YaCAM cameras.
-	  Supports WAV, raw PCM streaming, resampling to 16 kHz mono, hardware
-	  speaker volume control, and built-in synthesized event chimes.

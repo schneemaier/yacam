@@ -4,9 +4,10 @@ set -e
 echo "Peforming post rootfs build hooks"
 
 # The path to the images output directory is passed as the first argument
-DEFAULT_IMAGE_DIR="/yacam/build/buildroot-2016.02/output/images"
+DEFAULT_IMAGE_DIR="/yacam/build/buildroot/output/images"
 IMAGES=${1:-$DEFAULT_IMAGE_DIR}
-BASE_DIR=${BASE_DIR:-/yacam/build/buildroot-2016.02/output}
+BASE_DIR=${BASE_DIR:-/yacam/build/buildroot/output}
+HOST_DIR=${HOST_DIR:-${BASE_DIR}/host}
 
 # The environment variables BR2_CONFIG, HOST_DIR, STAGING_DIR,
 # TARGET_DIR, BUILD_DIR, BINARIES_DIR and BASE_DIR are defined
@@ -24,12 +25,13 @@ cd /src
 REVISION_HASH=`git rev-parse --quiet --short HEAD`
 NOW=`date +'%Y-%m-%d_%H_%M_%S'`
 
-# Copy the kernel image and bootloader to releases
+# Copy the kernel image to releases
 cp $IMAGES/uImage.lzma $RELEASE_DIR
-#cp $IMAGES/u-boot-lzo-with-spl.bin $RELEASE_DIR
 
-
-MKIMAGE=/yacam/build/buildroot-2016.02/output/build/uboot-openmiko/tools/mkimage
+MKIMAGE="${HOST_DIR}/bin/mkimage"
+if [ ! -x "$MKIMAGE" ]; then
+	MKIMAGE="${HOST_DIR}/usr/bin/mkimage"
+fi
 ln -sf "$MKIMAGE" /usr/sbin/mkimage
 
 # Pack up the image so it can be installed using the factory demo.bin

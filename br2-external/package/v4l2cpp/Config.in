@@ -1,0 +1,10 @@
+config BR2_PACKAGE_V4L2CPP
+	bool "v4l2cpp"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_LIVE555_LEGACY
+	select BR2_PACKAGE_LOG4CPP
+	help
+	  C++ wrapper library for V4L2 capture/output devices.
+
+comment "v4l2cpp needs a toolchain w/ C++"
+	depends on !BR2_INSTALL_LIBSTDCPP

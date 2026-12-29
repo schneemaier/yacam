@@ -1,0 +1,6 @@
+config BR2_PACKAGE_YACAM_AUDIOPLAY
+	bool "yacam-audioplay"
+	help
+	  Lightweight native C speaker playback and multi-protocol live talkback
+	  daemon (Raw TCP, HTTP POST, RFC 6455 WebSocket) locked at 16 kHz mono
+	  for Ingenic T20 OSS /dev/dsp.

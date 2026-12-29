@@ -1,0 +1,5 @@
+config BR2_PACKAGE_YACAM_ENVSUBST
+	bool "yacam-envsubst"
+	help
+	  Lightweight C drop-in replacement for GNU envsubst ($VAR / ${VAR}
+	  expansion from stdin to stdout) without the full GNU gettext suite.

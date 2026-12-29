@@ -6,7 +6,7 @@ services:
     image: yacam/yacam:latest
     volumes:
       - ".:/src"
-      - "buildroot_dl:/yacam/build/buildroot-2016.02/dl"
+      - "buildroot_dl:/yacam/build/buildroot/dl"
     ports:
       - "5003:5003"
       - "5004:5004"

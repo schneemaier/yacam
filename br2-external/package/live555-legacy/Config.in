@@ -1,0 +1,9 @@
+config BR2_PACKAGE_LIVE555_LEGACY
+	bool "live555-legacy (2016.01.29)"
+	depends on BR2_INSTALL_LIBSTDCPP
+	help
+	  LIVE555 Streaming Media (2016.01.29) with SO_REUSEADDR enabled,
+	  kept for ABI/API compatibility with YaCAM's v4l2rtspserver.
+
+comment "live555-legacy needs a toolchain w/ C++"
+	depends on !BR2_INSTALL_LIBSTDCPP

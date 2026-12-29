@@ -8,11 +8,11 @@ echo "Executing pre filesystem image creation script"
 # The environment variables BR2_CONFIG, HOST_DIR, STAGING_DIR,
 # TARGET_DIR, BUILD_DIR, BINARIES_DIR and BASE_DIR are defined
 
-DEFAULT_IMAGE_DIR="/yacam/build/buildroot-2016.02/output/images"
-BASE_DIR=${BASE_DIR:-/yacam/build/buildroot-2016.02/output}
+DEFAULT_IMAGE_DIR="/yacam/build/buildroot/output/images"
+BASE_DIR=${BASE_DIR:-/yacam/build/buildroot/output}
 IMAGES="${BASE_DIR}/images"
-HOST_DIR=${HOST_DIR:-/yacam/build/buildroot-2016.02/output/host}
-TARGET_DIR=${TARGET_DIR:-/yacam/build/buildroot-2016.02/output/target}
+HOST_DIR=${HOST_DIR:-/yacam/build/buildroot/output/host}
+TARGET_DIR=${TARGET_DIR:-/yacam/build/buildroot/output/target}
 
 # Ensure required root mountpoint directories exist (git does not track empty dirs)
 mkdir -p "${TARGET_DIR}/config" "${TARGET_DIR}/params" "${TARGET_DIR}/sdcard" "${TARGET_DIR}/user"

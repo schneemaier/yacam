@@ -1,0 +1,12 @@
+config BR2_PACKAGE_V4L2RTSPSERVER
+	bool "v4l2rtspserver"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_V4L2CPP
+	select BR2_PACKAGE_LIVE555_LEGACY
+	select BR2_PACKAGE_LOG4CPP
+	select BR2_PACKAGE_LAME
+	help
+	  Lightweight RTSP server reading H.264/ALSA from V4L2 loopback devices.
+
+comment "v4l2rtspserver needs a toolchain w/ C++"
+	depends on !BR2_INSTALL_LIBSTDCPP

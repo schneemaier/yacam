@@ -1,0 +1,7 @@
+config BR2_PACKAGE_YACAM_MJPG_STREAMER
+	bool "yacam-mjpg-streamer"
+	select BR2_PACKAGE_JPEG
+	help
+	  YaCAM fork of mjpg-streamer with input_v4l2loopback.so plugin.
+
+	  https://github.com/schneemaier/mjpg-streamer
