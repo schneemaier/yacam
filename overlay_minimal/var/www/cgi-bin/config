@@ -299,6 +299,18 @@ case "${ENABLE_EVENT_SOUNDS:-1}" in
                 ;;
 esac
 
+TALKBACK_PORT="${TALKBACK_PORT:-8081}"
+NETB0=''
+NETB1=''
+case "${ENABLE_TALKBACK:-1}" in
+        0)
+                NETB0=' selected'
+                ;;
+        *)
+                NETB1=' selected'
+                ;;
+esac
+
 set +a
 
 envsubst < /var/www/wwwtpl/Config.tpl

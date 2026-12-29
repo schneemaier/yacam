@@ -57,6 +57,7 @@ echo -e "\nStopping services..."
 # run the services stop script
 /etc/init.d/S90scripts stop
 /etc/init.d/S70autonight stop
+[ -x /etc/init.d/S68talkback ] && /etc/init.d/S68talkback stop
 /etc/init.d/S66mjpg_streamer stop
 /etc/init.d/S64v4l2rtpserver stop
 /etc/init.d/S62capture stop

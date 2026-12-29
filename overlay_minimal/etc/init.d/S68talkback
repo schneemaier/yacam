@@ -1,0 +1,68 @@
+#!/bin/sh
+#
+# Start YaCAM live two-way audio / talkback daemon (audioplay --server)
+#
+
+PIDFILE="/tmp/talkback.pid"
+
+case "$1" in
+	start)
+		if [ ! -f /etc/yacam.conf ]; then
+			echo "Config missing!"
+			exit 0
+		fi
+		. /etc/yacam.conf
+		if [ -f /tmp/ap.conf ]; then
+			echo "AP Mode Not Starting"
+			exit 0
+		fi
+		if [ "${ENABLE_TALKBACK:-1}" != "1" ]; then
+			echo "Talkback disabled, not starting"
+			exit 0
+		fi
+		PORT="${TALKBACK_PORT:-8081}"
+		if [ -f "$PIDFILE" ]; then
+			OLD_PID=$(cat "$PIDFILE" 2>/dev/null)
+			if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+				echo "Talkback already running (PID $OLD_PID)"
+				exit 0
+			fi
+			rm -f "$PIDFILE"
+		fi
+		echo -n "Starting talkback server (port $PORT): "
+		if [ "${ENABLE_LOGGING:-0}" = "1" ]; then
+			/usr/bin/audioplay --server "$PORT" >> /var/log/talkback.log 2>&1 &
+		else
+			/usr/bin/audioplay --server "$PORT" >/dev/null 2>&1 &
+		fi
+		echo "$!" > "$PIDFILE"
+		echo "OK"
+		;;
+	stop)
+		echo -n "Stopping talkback server: "
+		if [ -f "$PIDFILE" ]; then
+			PID=$(cat "$PIDFILE" 2>/dev/null)
+			if [ -n "$PID" ]; then
+				kill "$PID" 2>/dev/null
+				i=0
+				while [ "$i" -lt 15 ] && kill -0 "$PID" 2>/dev/null; do
+					usleep 100000 2>/dev/null || sleep 1
+					i=$((i + 1))
+				done
+				kill -9 "$PID" 2>/dev/null
+			fi
+			rm -f "$PIDFILE"
+		fi
+		echo "OK"
+		;;
+	restart|reload)
+		"$0" stop
+		"$0" start
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart}"
+		exit 1
+		;;
+esac
+
+exit 0

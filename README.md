@@ -58,6 +58,19 @@ Default username and password for the streams is yacam/yacam
   - Stop playback: `curl -u admin:admin "http://camera_IP/cgi-bin/audioplay?stop=1"`
 - **CLI (SSH / custom scripts)**: `play_sound.sh chime ding 80`, `play_sound.sh file /user/audio/doorbell.mp3`, `play_sound.sh url http://host/tts.mp3`, or direct `audioplay --chime ding` / `audioplay --raw -r 16000 -c 1 -f s16le -`.
 
+### Live Two-Way Audio / Talkback (Port 8081)
+YaCAM includes a built-in multi-protocol talkback server (`audioplay --server 8081`, controlled by `ENABLE_TALKBACK=1` and `TALKBACK_PORT=8081` in `/etc/yacam.conf` or **Audio Settings**). It uses half-duplex echo suppression (automatically muting the camera microphone while the speaker is active and releasing the speaker immediately when speech stops):
+- **go2rtc / Home Assistant / Frigate backchannel (Recommended for mobile & web)**:
+  ```yaml
+  streams:
+    yacam:
+      - rtsp://yacam:yacam@camera_IP:8554/main
+      - exec:ffmpeg -hide_banner -loglevel error -i - -f s16le -ac 1 -ar 16000 tcp://camera_IP:8081#backchannel=1
+  ```
+- **Direct Raw TCP (`ffmpeg`)**: `ffmpeg -i input.mp3 -f s16le -ac 1 -ar 16000 tcp://camera_IP:8081` (auto-detects `RIFF/WAVE` headers or raw 16 kHz mono `s16le` PCM).
+- **HTTP Streaming `POST` / `PUT`**: `curl -X POST --data-binary @clip.wav "http://camera_IP:8081/talkback?vol=80"` (supports `Transfer-Encoding: chunked`, `Content-Length`, and `?rate=&ch=&fmt=&vol=` query parameters; `GET /health` returns server status).
+- **Web UI Push-to-Talk (RFC 6455 WebSocket)**: Open `http://camera_IP/cgi-bin/audio` and use **Hold to Talk** or **Start Talk** (streams 16 kHz mono PCM over `ws://camera_IP:8081/ws`). Note: browsers require HTTPS (or adding `http://camera_IP` to `chrome://flags/#unsafely-treat-insecure-origin-as-secure`) to grant microphone access.
+
 ## Settings
 
 1. Connecting to the http (80) port of the camera to load the settings page

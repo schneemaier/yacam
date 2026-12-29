@@ -232,6 +232,13 @@ $YACAM_HEADER
                 <option value='1'$NEVS1>Enabled</option>
               </select></td>
             </tr>
+            <tr>
+              <td>Live Talkback (Port $TALKBACK_PORT):</td>
+              <td><select id='NENABLE_TALKBACK' name='NENABLE_TALKBACK'>
+                <option value='0'$NETB0>Disabled</option>
+                <option value='1'$NETB1>Enabled</option>
+              </select></td>
+            </tr>
           </table>
         </fieldset>
 

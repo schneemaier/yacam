@@ -7,6 +7,10 @@ VOL="${SPEAKER_VOLUME:-70}"
 EV="${ENABLE_EVENT_SOUNDS:-1}"
 EV_TXT="Enabled"
 [ "$EV" = "0" ] && EV_TXT="Disabled"
+TB_EN="${ENABLE_TALKBACK:-1}"
+TB_PORT="${TALKBACK_PORT:-8081}"
+TB_TXT="Port ${TB_PORT}"
+[ "$TB_EN" = "0" ] && TB_TXT="Disabled"
 
 USER_MOUNTED=0
 USER_FREE="not mounted"
@@ -26,16 +30,21 @@ cat <<EOF
     <meta charset='utf-8'>
     <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
 $(yacam_render_css)
+    <style>
+      .ptt{touch-action:none;user-select:none;-webkit-user-select:none;}
+      #talkStatus{min-height:1.3em;font-weight:bold;color:#0e70a4;font-size:0.95em;}
+      .hint{background:#fff8e1;border:1px solid #f0c36d;color:#6d4c00;padding:8px;border-radius:0.3rem;font-size:0.85em;margin-top:6px;}
+    </style>
   </head>
   <body>
     <div class='wrap'>
 $(yacam_render_header audio)
       <h2>Audio Playback</h2>
-      <p>Default Speaker Volume: <b>${VOL}%</b> | Event Sounds: <b>${EV_TXT}</b></p>
+      <p>Volume: <b>${VOL}%</b> | Events: <b>${EV_TXT}</b> | Talkback: <b>${TB_TXT}</b></p>
 
       <fieldset>
         <legend>Playback Volume</legend>
-        <select id='vol'>
+        <select id='vol' onchange='onVolChange()'>
           <option value=''>Use Default (${VOL}%)</option>
           <option value='25'>Low (25%)</option>
           <option value='50'>Medium (50%)</option>
@@ -43,6 +52,26 @@ $(yacam_render_header audio)
           <option value='85'>High (85%)</option>
           <option value='100'>Max (100%)</option>
         </select>
+      </fieldset>
+
+      <fieldset>
+        <legend>Live Talkback (2-Way Radio)</legend>
+EOF
+
+if [ "$TB_EN" = "1" ]; then
+	cat <<EOF
+        <div class='grid'>
+          <button type='button' id='pttBtn' class='bgrn ptt'>Hold to Talk</button>
+          <button type='button' id='toggleTalkBtn'>Start Talk</button>
+        </div>
+        <p id='talkStatus'>Idle (port ${TB_PORT})</p>
+        <div id='micHint' class='hint' style='display:none;'></div>
+EOF
+else
+	echo "        <p style='color:#666;'>Live Talkback is disabled. Enable it under <b>Audio Settings</b> on the <a href='/cgi-bin/config'>main</a> page.</p>"
+fi
+
+cat <<EOF
       </fieldset>
 
       <fieldset>
@@ -93,7 +122,7 @@ else
 	echo "        <p style='color:#b00;'>/user partition is not mounted.</p>"
 fi
 
-cat <<'EOF'
+cat <<EOF
       </fieldset>
 
       <fieldset>
@@ -111,7 +140,7 @@ cat <<'EOF'
       </fieldset>
 
       <fieldset>
-        <legend>HTTP API Examples</legend>
+        <legend>HTTP &amp; Live Talkback API Examples</legend>
         <pre>GET  /cgi-bin/audioplay?chime=ding&amp;vol=80
 GET  /cgi-bin/audioplay?tone=880&amp;ms=300&amp;vol=70
 GET  /cgi-bin/audioplay?url=http://host/tts.mp3&amp;vol=85
@@ -120,17 +149,52 @@ GET  /cgi-bin/audioplay?rename=old.mp3&amp;to=new.mp3
 GET  /cgi-bin/audioplay?delete=clip.mp3
 GET  /cgi-bin/audioplay?stop=1
 POST /cgi-bin/audioplay?vol=80  (raw WAV/MP3 body)
-POST /cgi-bin/audioplay?save=1&amp;name=clip.mp3</pre>
+POST /cgi-bin/audioplay?save=1&amp;name=clip.mp3
+
+# Live Talkback (port ${TB_PORT}, 16kHz mono s16le):
+# Raw TCP (ffmpeg / go2rtc backchannel):
+ffmpeg -i input.mp3 -f s16le -ac 1 -ar 16000 tcp://${IPADDR}:${TB_PORT}
+# go2rtc.yaml backchannel:
+- exec:ffmpeg -hide_banner -loglevel error -i - -f s16le -ac 1 -ar 16000 tcp://${IPADDR}:${TB_PORT}#backchannel=1
+# HTTP streaming POST (PCM or WAV):
+curl -X POST --data-binary @clip.wav "http://${IPADDR}:${TB_PORT}/talkback?vol=80"
+# WebSocket PCM stream:
+ws://${IPADDR}:${TB_PORT}/ws?rate=16000&amp;ch=1&amp;fmt=s16le&amp;vol=80</pre>
       </fieldset>
     </div>
 
     <script>
+      var TB_ENABLED = ${TB_EN};
+      var TB_PORT = ${TB_PORT};
+      var tbWs = null;
+      var tbCtx = null;
+      var tbStream = null;
+      var tbSrc = null;
+      var tbProc = null;
+      var tbGain = null;
+      var tbSending = false;
+      var tbWantTalk = false;
+      var tbToggleMode = false;
+      var tbPhase = 0;
+
       function volQuery() {
         var v = document.getElementById('vol').value;
         return v ? '&vol=' + encodeURIComponent(v) : '';
       }
       function setStatus(msg) {
         document.getElementById('status').textContent = msg;
+      }
+      function setTalkStatus(msg, isLive) {
+        var el = document.getElementById('talkStatus');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.color = isLive ? '#d43535' : '#0e70a4';
+      }
+      function onVolChange() {
+        var v = document.getElementById('vol').value;
+        if (tbWs && tbWs.readyState === 1 && v) {
+          tbWs.send('vol=' + v);
+        }
       }
       function callApi(qs, label) {
         setStatus(label + '...');
@@ -178,6 +242,184 @@ POST /cgi-bin/audioplay?save=1&amp;name=clip.mp3</pre>
         var f = document.getElementById('uploadForm');
         f.action = v ? '/cgi-bin/audioplay?vol=' + encodeURIComponent(v) : '/cgi-bin/audioplay';
       }
+
+      /* Live Talkback (Web Audio -> 16kHz Int16 mono -> WebSocket) */
+      function downsampleToInt16(input, inRate) {
+        var outRate = 16000;
+        var ratio = inRate / outRate;
+        var out = [];
+        var pos = tbPhase;
+        while (pos < input.length) {
+          var idx = Math.floor(pos);
+          var frac = pos - idx;
+          var s0 = input[idx];
+          var s1 = (idx + 1 < input.length) ? input[idx + 1] : s0;
+          var sample = s0 + (s1 - s0) * frac;
+          if (sample > 1.0) sample = 1.0;
+          if (sample < -1.0) sample = -1.0;
+          out.push(sample < 0 ? Math.round(sample * 32768) : Math.round(sample * 32767));
+          pos += ratio;
+        }
+        tbPhase = pos - input.length;
+        return new Int16Array(out);
+      }
+
+      function ensureWs() {
+        return new Promise(function(resolve, reject) {
+          if (tbWs && tbWs.readyState === 1) {
+            resolve(tbWs);
+            return;
+          }
+          var proto = (window.location.protocol === 'https:') ? 'wss://' : 'ws://';
+          var v = document.getElementById('vol').value;
+          var url = proto + window.location.hostname + ':' + TB_PORT + '/ws?rate=16000&ch=1&fmt=s16le' + (v ? '&vol=' + encodeURIComponent(v) : '');
+          var ws = new WebSocket(url);
+          ws.binaryType = 'arraybuffer';
+          ws.onopen = function() {
+            tbWs = ws;
+            resolve(ws);
+          };
+          ws.onerror = function() {
+            reject(new Error('WebSocket connection failed (port ' + TB_PORT + ')'));
+          };
+          ws.onclose = function() {
+            if (tbWs === ws) tbWs = null;
+            if (tbSending) stopTalk(true);
+          };
+        });
+      }
+
+      function ensureMic() {
+        if (tbCtx && tbStream) {
+          if (tbCtx.state === 'suspended') {
+            return tbCtx.resume();
+          }
+          return Promise.resolve();
+        }
+        return navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+        }).then(function(stream) {
+          tbStream = stream;
+          var AC = window.AudioContext || window.webkitAudioContext;
+          tbCtx = new AC();
+          tbSrc = tbCtx.createMediaStreamSource(stream);
+          tbProc = tbCtx.createScriptProcessor(2048, 1, 1);
+          tbProc.onaudioprocess = function(ev) {
+            if (!tbSending || !tbWs || tbWs.readyState !== 1) return;
+            var inp = ev.inputBuffer.getChannelData(0);
+            var pcm = downsampleToInt16(inp, tbCtx.sampleRate);
+            if (pcm.length > 0 && tbWs.bufferedAmount < 32768) {
+              tbWs.send(pcm.buffer);
+            }
+          };
+          tbSrc.connect(tbProc);
+          tbGain = tbCtx.createGain();
+          tbGain.gain.value = 0;
+          tbProc.connect(tbGain);
+          tbGain.connect(tbCtx.destination);
+        });
+      }
+
+      function updateTalkButtons() {
+        var ptt = document.getElementById('pttBtn');
+        var tog = document.getElementById('toggleTalkBtn');
+        if (!ptt || !tog) return;
+        if (tbSending && !tbToggleMode) {
+          ptt.textContent = 'Speaking... (Release)';
+          ptt.className = 'bred ptt';
+        } else {
+          ptt.textContent = 'Hold to Talk';
+          ptt.className = 'bgrn ptt';
+        }
+        if (tbSending && tbToggleMode) {
+          tog.textContent = 'Stop Talk';
+          tog.className = 'bred';
+        } else {
+          tog.textContent = 'Start Talk';
+          tog.className = '';
+        }
+      }
+
+      function startTalk(isToggle) {
+        if (tbSending || tbWantTalk) return;
+        tbWantTalk = true;
+        tbToggleMode = !!isToggle;
+        setTalkStatus('Connecting microphone...', false);
+        ensureMic().then(ensureWs).then(function() {
+          if (!tbWantTalk) {
+            stopTalk(false);
+            return;
+          }
+          tbPhase = 0;
+          tbSending = true;
+          updateTalkButtons();
+          setTalkStatus('LIVE - Speaking (camera mic muted)', true);
+        }).catch(function(err) {
+          tbWantTalk = false;
+          tbSending = false;
+          tbToggleMode = false;
+          updateTalkButtons();
+          setTalkStatus('Error: ' + err.message, false);
+        });
+      }
+
+      function stopTalk(silent) {
+        var wasSending = tbSending;
+        tbWantTalk = false;
+        tbSending = false;
+        tbToggleMode = false;
+        if (wasSending && tbWs && tbWs.readyState === 1) {
+          try { tbWs.send('end'); } catch (e) {}
+        }
+        updateTalkButtons();
+        if (!silent) {
+          setTalkStatus('Idle (speaker released, camera mic active)', false);
+        }
+      }
+
+      (function initTalkback() {
+        if (!TB_ENABLED) return;
+        var ptt = document.getElementById('pttBtn');
+        var tog = document.getElementById('toggleTalkBtn');
+        var hint = document.getElementById('micHint');
+        if (!ptt || !tog) return;
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          ptt.disabled = true;
+          tog.disabled = true;
+          ptt.style.opacity = '0.5';
+          tog.style.opacity = '0.5';
+          setTalkStatus('Browser mic requires HTTPS (or Chrome flag)', false);
+          hint.style.display = 'block';
+          hint.innerHTML = 'Browsers disable microphone access on plain <code>http://</code> pages. ' +
+            'To use browser Push-to-Talk, add <code>' + window.location.origin + '</code> to ' +
+            '<code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code>, use an HTTPS proxy, ' +
+            'or connect via <b>go2rtc</b> / <b>ffmpeg</b> on TCP port <b>' + TB_PORT + '</b> (see API examples below).';
+          return;
+        }
+
+        ptt.addEventListener('pointerdown', function(e) {
+          e.preventDefault();
+          if (ptt.setPointerCapture) { try { ptt.setPointerCapture(e.pointerId); } catch (ex) {} }
+          startTalk(false);
+        });
+        ptt.addEventListener('pointerup', function() { if (!tbToggleMode) stopTalk(false); });
+        ptt.addEventListener('pointercancel', function() { if (!tbToggleMode) stopTalk(false); });
+        ptt.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+
+        tog.addEventListener('click', function() {
+          if (tbSending) {
+            stopTalk(false);
+          } else {
+            startTalk(true);
+          }
+        });
+
+        window.addEventListener('beforeunload', function() {
+          stopTalk(true);
+          if (tbWs) { try { tbWs.close(); } catch (e) {} }
+        });
+      })();
     </script>
   </body>
 </html>

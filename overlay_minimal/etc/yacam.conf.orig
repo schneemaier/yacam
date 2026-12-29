@@ -45,6 +45,9 @@ AUDIO_AGC_MAX=50
 SPEAKER_VOLUME=70
 # Enable built-in system event chimes (boot ready, AP mode, reset) (0 - disable, 1 - enable)
 ENABLE_EVENT_SOUNDS=1
+# Enable live two-way audio / talkback server (Raw TCP, HTTP POST, WebSocket) (0 - disable, 1 - enable)
+ENABLE_TALKBACK=1
+TALKBACK_PORT=8081
 
 # Video orientation
 FLIP_VERTICAL=0

@@ -36,6 +36,7 @@ NAUDIO_GAIN=$(get_form_param "$POST_DATA" "NAUDIO_GAIN")
 NAUDIO_AGC_MAX=$(get_form_param "$POST_DATA" "NAUDIO_AGC_MAX")
 NSPEAKER_VOLUME=$(get_form_param "$POST_DATA" "NSPEAKER_VOLUME")
 NENABLE_EVENT_SOUNDS=$(get_form_param "$POST_DATA" "NENABLE_EVENT_SOUNDS")
+NENABLE_TALKBACK=$(get_form_param "$POST_DATA" "NENABLE_TALKBACK")
 
 echo "Content-type: text/html"
 echo ""
@@ -262,6 +263,17 @@ then
 			;;
 	esac
 fi
+TALKBACKRESTART=0
+if [ -n "$NENABLE_TALKBACK" ] && [ "$NENABLE_TALKBACK" != "${ENABLE_TALKBACK:-1}" ]
+then
+	case "$NENABLE_TALKBACK" in
+		0|1)
+			set_conf_value /etc/yacam.conf ENABLE_TALKBACK "$NENABLE_TALKBACK" 0
+			TALKBACKRESTART=1
+			echo "      <p>Live Talkback updated</p>"
+			;;
+	esac
+fi
 if [ -n "$NENABLE_AUTH" ] && [ "$NENABLE_AUTH" != "$ENABLE_AUTH" ]
 then
 	set_conf_value /etc/yacam.conf ENABLE_AUTH "$NENABLE_AUTH" 0
@@ -344,6 +356,12 @@ if [ "$MJPEGRESTART" = "1" ]
 then
 	echo "      <p>Restarting MJPEG!"
 	/etc/init.d/S66mjpg_streamer restart > /dev/null 2>&1
+	echo " Done!</p>"
+fi
+if [ "$TALKBACKRESTART" = "1" ]
+then
+	echo "      <p>Restarting Live Talkback!"
+	/etc/init.d/S68talkback restart > /dev/null 2>&1
 	echo " Done!</p>"
 fi
 if [ "$NIGHTRESTART" = "1" ]
