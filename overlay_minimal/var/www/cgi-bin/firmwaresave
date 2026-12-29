@@ -16,7 +16,7 @@ cat <<EOF
     <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
 $(yacam_render_css)
     <style>
-      .wrap{max-width:720px;min-height:calc(100vh - 16px);display:flex;flex-direction:column;}
+      .wrap{max-width:480px;margin:0 auto;min-height:calc(100vh - 16px);display:flex;flex-direction:column;}
       #flashlog{flex:1 1 auto;min-height:220px;height:calc(100vh - 340px);max-height:70vh;overflow-y:auto;white-space:pre-wrap;word-break:break-word;background:#111;color:#d8ffd8;font-family:monospace;font-size:0.85em;padding:10px;margin:8px 0;border:1px solid #333;border-radius:0.3rem;}
     </style>
     <script>

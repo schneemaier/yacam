@@ -34,7 +34,7 @@ yacam_render_css() {
     <style>
       *{box-sizing:border-box;}
       body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;color:#000000;margin:0;padding:8px;}
-      .wrap{text-align:left;display:inline-block;width:100%;max-width:480px;padding:6px;}
+      .wrap{text-align:left;display:block;width:100%;max-width:480px;margin:0 auto;padding:6px;}
       fieldset{background:#f2f2f2;border:1px solid #ccc;border-radius:0.3rem;margin:0 0 12px 0;padding:10px;}
       fieldset legend{font-weight:bold;padding:0 6px;}
       p{margin:0.5em 0;}
