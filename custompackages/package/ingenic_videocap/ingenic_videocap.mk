@@ -1,4 +1,4 @@
-# Aligned with ingenic_videocap audio branch HEAD
+# Aligned with ingenic_videocap master HEAD
 INGENIC_VIDEOCAP_VERSION = 1e3b2f41d4edda001c4fe79852ec3ae86eeaa202
 #INGENIC_VIDEOCAP_VERSION = 49f7bd4859692d5f30797f4a1a9974887f690512
 #INGENIC_VIDEOCAP_VERSION = 99882ab1a2513f5425afbede7b708853c7798c4d
