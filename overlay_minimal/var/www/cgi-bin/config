@@ -4,6 +4,7 @@
 
 set -a
 yacam_load_sysinfo
+YACAM_CSS=$(yacam_render_css)
 YACAM_HEADER=$(yacam_render_header main)
 NTIME0=''
 NTIME1=''

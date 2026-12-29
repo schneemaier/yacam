@@ -24,61 +24,44 @@ cat <<EOF
     <title>${HOSTNAME} YaCAM Custom Scripts</title>
     <meta charset='utf-8'>
     <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
-    <style>
-      div,fieldset,input,select{padding:5px;font-size:1em;}
-      fieldset{background:#f2f2f2;border:1px solid #ccc;border-radius:0.3rem;margin-bottom:12px;}
-      p{margin:0.5em 0;}
-      input{width:100%;box-sizing:border-box;background:#ffffff;color:#000000;}
-      body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}
-      button,a.btn{display:inline-block;border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.2rem;font-size:1.0rem;width:100%;cursor:pointer;margin:4px 0;text-align:center;text-decoration:none;box-sizing:border-box;}
-      button:hover,a.btn:hover{background:#0e70a4;}
-      .bred{background:#d43535;}.bred:hover{background:#931f1f;}
-      .bgrn{background:#47c266;}.bgrn:hover{background:#5aaf6f;}
-      .bsm{width:auto;padding:0 8px;line-height:1.8rem;font-size:0.85rem;margin:0 2px;}
-      table.flist{width:100%;border-collapse:collapse;}
-      table.flist td{padding:4px 2px;border-bottom:1px solid #ddd;vertical-align:middle;}
-      a{text-decoration:none;}
-      #status{min-height:1.4em;font-weight:bold;color:#0e70a4;}
-    </style>
+$(yacam_render_css)
   </head>
   <body>
-    <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;max-width:480px;'>
+    <div class='wrap'>
 $(yacam_render_header scripts)
       <h2>Custom Scripts</h2>
       <p>Custom Scripts on Boot: <b>${EN_TXT}</b> | Storage: <b>${USER_FREE}</b></p>
 
       <fieldset>
-        <legend><b>Installed Scripts (/user/scripts)</b></legend>
+        <legend>Installed Scripts (/user/scripts)</legend>
 EOF
 
 if [ "$USER_MOUNTED" = "1" ]; then
 	FOUND=0
-	echo "        <table class='flist'>"
 	for f in /user/scripts/*; do
 		[ -f "$f" ] || continue
 		FOUND=1
 		fname=$(basename "$f")
 		fsize=$(ls -lh "$f" | awk '{print $5}')
-		echo "          <tr>"
-		echo "            <td style='word-break:break-all;'>${fname} <span style='color:#666;font-size:0.85em;'>(${fsize})</span></td>"
-		echo "            <td style='white-space:nowrap;text-align:right;'>"
-		echo "              <a class='btn bsm bgrn' href='/cgi-bin/scriptsave?download=${fname}'>Download</a>"
-		echo "              <button type='button' class='bsm' onclick='renameScript(\"${fname}\")'>Rename</button>"
-		echo "              <button type='button' class='bsm bred' onclick='deleteScript(\"${fname}\")'>Delete</button>"
-		echo "            </td>"
-		echo "          </tr>"
+		echo "        <div class='frow'>"
+		echo "          <div class='fname'>${fname} <span class='fsize'>(${fsize})</span></div>"
+		echo "          <div class='factions'>"
+		echo "            <a class='btn bsm bgrn' href='/cgi-bin/scriptsave?download=${fname}'>Download</a>"
+		echo "            <button type='button' class='bsm' onclick='renameScript(\"${fname}\")'>Rename</button>"
+		echo "            <button type='button' class='bsm bred' onclick='deleteScript(\"${fname}\")'>Delete</button>"
+		echo "          </div>"
+		echo "        </div>"
 	done
 	if [ "$FOUND" = "0" ]; then
-		echo "          <tr><td colspan='2' style='color:#666;'>No scripts in /user/scripts yet.</td></tr>"
+		echo "        <p style='color:#666;'>No scripts in /user/scripts yet.</p>"
 	fi
-	echo "        </table>"
 	cat <<'EOF'
-        <p style='margin-top:8px;'><button type='button' onclick='restartScripts()'>Restart Custom Scripts</button></p>
+        <p style='margin-top:10px;'><button type='button' onclick='restartScripts()'>Restart Custom Scripts</button></p>
         <p id='status'></p>
       </fieldset>
 
       <fieldset>
-        <legend><b>Upload Script (.sh)</b></legend>
+        <legend>Upload Script (.sh)</legend>
         <p style='font-size:0.85em;color:#555;'>Uploaded scripts are saved to /user/scripts, converted to Unix (LF) line endings, and marked executable. Scripts ending in .sh run automatically at boot when Custom Scripts are enabled.</p>
         <form action='/cgi-bin/scriptsave' method='POST' enctype='multipart/form-data'>
           <p><input type='file' name='FILE' accept='.sh,text/x-shellscript,text/plain' required></p>

@@ -7,30 +7,39 @@ echo "Content-type: text/html"
 echo ""
 cat <<EOF
 <!DOCTYPE html>
-<html lang='en' class=''>
+<html lang='en'>
   <head>
     <title>${HOSTNAME} YaCAM Firmware</title>
     <meta charset='utf-8'>
     <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
-    <style>div,fieldset,input,select{padding:5px;font-size:1em;}fieldset{background:#f2f2f2;}p{margin:0.5em 0;}input{width:100%;box-sizing:border-box;-webkit-box-sizing:border-box;-moz-box-sizing:border-box;background:#ffffff;color:#000000;}input[type=checkbox],input[type=radio]{width:1em;margin-right:6px;vertical-align:-1px;}select{width:100%;background:#ffffff;color:#000000;}textarea{resize:none;width:98%;height:318px;padding:5px;overflow:auto;background:#ffffff;color:#000000;}body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}td{padding:0px;}button{border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.4rem;font-size:1.2rem;width:100%;-webkit-transition-duration:0.4s;transition-duration:0.4s;cursor:pointer;}button:hover{background:#0e70a4;}.bred{background:#d43535;}.bred:hover{background:#931f1f;}.bgrn{background:#47c266;}.bgrn:hover{background:#5aaf6f;}a{text-decoration:none;}.p{float:left;text-align:right;}</style>
+$(yacam_render_css)
   </head>
   <body>
-    <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;max-width:480px;'>
+    <div class='wrap'>
 $(yacam_render_header firmware)
       <h2>Firmware Update</h2>
-      <p>Select OTA file to upload. File should be in .tar format!</p>
-      <form action='/cgi-bin/firmwaresave' method='post' enctype='multipart/form-data'>
-        <input type='file' name='FILE' value='Choose OTA File'>
-        <p><button class='button bred' type='submit' name='SUBMIT' onclick='return confirmUpgrade()'>Start Firmware Update</button></p>
-        <p><button class='button bred' type='button' name='GIT' onclick='gitUpgrade()'>Update Firmware to latest GIT version</button></p>
-      </form>
+
+      <fieldset>
+        <legend>Upload OTA Firmware (.tar)</legend>
+        <p style='font-size:0.9em;color:#555;'>Select a YaCAM OTA archive (e.g. demo_ota.128.tar or demo_ota.pan.tar) to flash directly to the camera.</p>
+        <form action='/cgi-bin/firmwaresave' method='post' enctype='multipart/form-data'>
+          <p><input type='file' name='FILE' accept='.tar,application/x-tar' required></p>
+          <button class='bred' type='submit' name='SUBMIT' onclick='return confirmUpgrade()'>Start Firmware Update</button>
+        </form>
+      </fieldset>
+
+      <fieldset>
+        <legend>GitHub OTA Update</legend>
+        <p style='font-size:0.9em;color:#555;'>Download and flash the latest published YaCAM release directly from GitHub.</p>
+        <button class='bred' type='button' name='GIT' onclick='gitUpgrade()'>Update Firmware to Latest Git Release</button>
+      </fieldset>
     </div>
     <script>
       function confirmUpgrade() {
-        return confirm('Are you sure you want to start the upgrade?');
+        return confirm('Are you sure you want to start the firmware upgrade?');
       }
       function gitUpgrade() {
-        if (confirm('Are you sure?') == true) {
+        if (confirm('Download and flash the latest release from GitHub?') == true) {
           window.open('/cgi-bin/gitupgrade','_self');
         }
       }

@@ -1,27 +1,84 @@
 #!/bin/sh
 
+. /usr/bin/libwww.sh
+yacam_load_sysinfo
 
 echo "Content-type: text/html"
-echo
-echo "<!DOCTYPE html>"
-echo "<html lang='en' class=''>"
-echo "  <head>"
-echo "    <title>YaCAM Firmware Update</title>"
-echo "    <meta charset='utf-8'>"
-echo "    <meta http-equiv=Refresh Content='15; Url=/'>"
-echo "    <style> body { white-space: pre; } </style>"
-echo "    <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>"
-echo "    <style>div,fieldset,input,select{padding:5px;font-size:1em;}fieldset{background:#f2f2f2;}p{margin:0.5em 0;}input{width:100%;box-sizing:border-box;-webkit-box-sizing:border-box;-moz-box-sizing:border-box;background:#ffffff;color:#000000;}input[type=checkbox],input[type=radio]{width:1em;margin-right:6px;vertical-align:-1px;}select{width:100%;backgroud:#ffffff;color:#000000;}textarea{resize:none;width:98%;height:318px;padding:5px;overflow:auto;background:#ffffff;color:#000000;}body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}td{padding:0px;}button{border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.4rem;font-size:1.2rem;width:100%;-webkit-transition-duration:0.4s;transition-duration:0.4s;cursor:pointer;}button:hover{background:#0e70a4;}.bred{background:#d43535;}.bred:hover{background:#931f1f;}.bgrn{background:#47c266;}.bgrn:hover{background:#5aaf6f;}a{text-decoration:none;}.p{float:left;text1float:right;text-align:right;}</style>"
-echo "  </head>"
-echo "  <body>"
-echo "    <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;'>"
-echo "      <h1>Starting GIT update</h1>"
-echo "      <textarea id='firm' name='firm' rows='120' cols='80' readonly>"
+echo ""
+cat <<EOF
+<!DOCTYPE html>
+<html lang='en'>
+  <head>
+    <title>${HOSTNAME} YaCAM Git Firmware Update</title>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
+$(yacam_render_css)
+    <style>
+      .wrap{max-width:720px;min-height:calc(100vh - 16px);display:flex;flex-direction:column;}
+      #flashlog{flex:1 1 auto;min-height:220px;height:calc(100vh - 340px);max-height:70vh;overflow-y:auto;white-space:pre-wrap;word-break:break-word;background:#111;color:#d8ffd8;font-family:monospace;font-size:0.85em;padding:10px;margin:8px 0;border:1px solid #333;border-radius:0.3rem;}
+    </style>
+    <script>
+      var flashScrollTimer = setInterval(function() {
+        var el = document.getElementById('flashlog');
+        if (el) el.scrollTop = el.scrollHeight;
+      }, 200);
+      function stopFlashScroll() {
+        if (flashScrollTimer) { clearInterval(flashScrollTimer); flashScrollTimer = null; }
+        var el = document.getElementById('flashlog');
+        if (el) el.scrollTop = el.scrollHeight;
+      }
+      function confirmReboot() {
+        if (confirm('Reboot camera now?')) {
+          window.open('/cgi-bin/camreboot', '_self');
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class='wrap'>
+$(yacam_render_header firmware)
+      <h2>GitHub OTA Update Progress</h2>
+      <p>Downloading and flashing latest release — do not unplug power...</p>
+      <pre id='flashlog'>
+EOF
 
-/usr/bin/upgrade_yacam.sh "git" "y" "y"
+RC_FILE="/tmp/yacam_upgrade_rc_$$"
+rm -f "$RC_FILE"
+( /usr/bin/upgrade_yacam.sh "git" "y" "y" 2>&1; echo $? > "$RC_FILE" ) \
+	| awk 'BEGIN{RS="\r|\n"} length($0){print $0; fflush()}'
+RC=$(cat "$RC_FILE" 2>/dev/null)
+rm -f "$RC_FILE"
+[ -z "$RC" ] && RC=1
 
-echo "      </textarea>"
-echo "    </div>"
-echo "  </body>"
-echo "</html>"
+echo "</pre>"
 
+if [ "$RC" = "0" ]; then
+	cat <<'EOF'
+      <div class='alert-ok'><b>Firmware flashed successfully!</b> The camera is rebooting now. Returning to the main page in <span id='cd'>25</span>s...</div>
+      <a class='btn bgrn' href='/cgi-bin/config'>Go to Main Page Now</a>
+    </div>
+    <script>
+      stopFlashScroll();
+      var sec = 25;
+      var t = setInterval(function() {
+        sec--;
+        var el = document.getElementById('cd');
+        if (el) el.textContent = sec;
+        if (sec <= 0) { clearInterval(t); window.location.href = '/'; }
+      }, 1000);
+    </script>
+  </body>
+</html>
+EOF
+else
+	cat <<EOF
+      <div class='alert-err'><b>Firmware update failed (exit code ${RC}).</b> Camera was <b>not</b> automatically rebooted. Review the log above and choose your next step:</div>
+      <a class='btn' href='/cgi-bin/firmware'>Retry / Back to Firmware Update</a>
+      <a class='btn bgrn' href='/cgi-bin/config'>Back to Main Page</a>
+      <button type='button' class='bred' onclick='confirmReboot()'>Reboot Camera</button>
+    </div>
+    <script>stopFlashScroll();</script>
+  </body>
+</html>
+EOF
+fi

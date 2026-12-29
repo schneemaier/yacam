@@ -217,6 +217,8 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
 fi
 
 STOP_PARAM=$(get_form_param "$QUERY_STRING" "stop")
+RENAME_PARAM=$(get_form_param "$QUERY_STRING" "rename")
+TO_PARAM=$(get_form_param "$QUERY_STRING" "to")
 DELETE_PARAM=$(get_form_param "$QUERY_STRING" "delete")
 LIST_PARAM=$(get_form_param "$QUERY_STRING" "list")
 CHIME_PARAM=$(get_form_param "$QUERY_STRING" "chime")
@@ -228,6 +230,48 @@ FILE_PARAM=$(get_form_param "$QUERY_STRING" "file")
 if [ "$STOP_PARAM" = "1" ]; then
 	/usr/bin/play_sound.sh stop >/dev/null 2>&1
 	send_json 200 '{"status":"ok","action":"stop"}'
+	exit 0
+fi
+
+if [ -n "$RENAME_PARAM" ]; then
+	case "$RENAME_PARAM" in
+		*/*|*..*|.*|'')
+			send_json 400 '{"status":"error","message":"invalid source filename"}'
+			exit 0
+			;;
+	esac
+	SRC="${AUDIO_DIR}/${RENAME_PARAM}"
+	if [ ! -f "$SRC" ]; then
+		send_json 404 '{"status":"error","message":"file not found in /user/audio"}'
+		exit 0
+	fi
+	# Preserve original extension (.wav or .mp3) if user omitted it
+	CANDIDATE="$TO_PARAM"
+	case "$CANDIDATE" in
+		*.wav|*.WAV|*.mp3|*.MP3)
+			;;
+		*)
+			case "$RENAME_PARAM" in
+				*.wav|*.WAV) CANDIDATE="${CANDIDATE}.wav" ;;
+				*.mp3|*.MP3) CANDIDATE="${CANDIDATE}.mp3" ;;
+			esac
+			;;
+	esac
+	NEW_NAME=$(sanitize_audio_name "$CANDIDATE")
+	if [ -z "$NEW_NAME" ]; then
+		send_json 400 '{"status":"error","message":"invalid new filename (.wav or .mp3, letters/digits/._- only)"}'
+		exit 0
+	fi
+	DST="${AUDIO_DIR}/${NEW_NAME}"
+	if [ -e "$DST" ]; then
+		send_json 409 '{"status":"error","message":"target audio file already exists"}'
+		exit 0
+	fi
+	if mv "$SRC" "$DST"; then
+		send_json 200 "{\"status\":\"ok\",\"action\":\"rename\",\"from\":\"${RENAME_PARAM}\",\"to\":\"${NEW_NAME}\"}"
+	else
+		send_json 500 '{"status":"error","message":"failed to rename audio file"}'
+	fi
 	exit 0
 fi
 

@@ -1,82 +1,130 @@
 #!/bin/sh
 
-# POST upload format:
-# -----------------------------29995809218093749221856446032^M
-# Content-Disposition: form-data; name="file1"; filename="..."^M
-# Content-Type: application/octet-stream^M
-# ^M    <--------- headers end with empty line
-# file contents
-# file contents
-# file contents
-# ^M    <--------- extra empty line
-# -----------------------------29995809218093749221856446032--^M
-
-echo "Content-type: text/html"
-echo
-echo "<!DOCTYPE html>"
-echo "<html lang='en' class=''>"
-echo "  <head>"
-echo "    <title>YaCAM Firmware Update</title>"
-echo "    <meta charset='utf-8'>"
-echo "    <meta http-equiv=Refresh Content='15; Url=/'>"
-echo "    <style> body { white-space: pre; } </style>"
-echo "    <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>"
-echo "    <style>div,fieldset,input,select{padding:5px;font-size:1em;}fieldset{background:#f2f2f2;}p{margin:0.5em 0;}input{width:100%;box-sizing:border-box;-webkit-box-sizing:border-box;-moz-box-sizing:border-box;background:#ffffff;color:#000000;}input[type=checkbox],input[type=radio]{width:1em;margin-right:6px;vertical-align:-1px;}select{width:100%;backgroud:#ffffff;color:#000000;}textarea{resize:none;width:98%;height:318px;padding:5px;overflow:auto;background:#ffffff;color:#000000;}body{text-align:center;font-family:verdana,sans-serif;background:#ffffff;}td{padding:0px;}button{border:0;border-radius:0.3rem;background:#1fa3ec;color:#ffffff;line-height:2.4rem;font-size:1.2rem;width:100%;-webkit-transition-duration:0.4s;transition-duration:0.4s;cursor:pointer;}button:hover{background:#0e70a4;}.bred{background:#d43535;}.bred:hover{background:#931f1f;}.bgrn{background:#47c266;}.bgrn:hover{background:#5aaf6f;}a{text-decoration:none;}.p{float:left;text1float:right;text-align:right;}</style>"
-echo "  </head>"
-echo "  <body>"
-echo "    <div style='text-align:left;display:inline-block;color:#000000;min-width:340px;'>"
+. /usr/bin/libwww.sh
+yacam_load_sysinfo
 
 file=/tmp/yacam_ota.tar
 
-CR=`printf '\r'`
+echo "Content-type: text/html"
+echo ""
+cat <<EOF
+<!DOCTYPE html>
+<html lang='en'>
+  <head>
+    <title>${HOSTNAME} YaCAM Firmware Update</title>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width,initial-scale=1,user-scalable=no'/>
+$(yacam_render_css)
+    <style>
+      .wrap{max-width:720px;min-height:calc(100vh - 16px);display:flex;flex-direction:column;}
+      #flashlog{flex:1 1 auto;min-height:220px;height:calc(100vh - 340px);max-height:70vh;overflow-y:auto;white-space:pre-wrap;word-break:break-word;background:#111;color:#d8ffd8;font-family:monospace;font-size:0.85em;padding:10px;margin:8px 0;border:1px solid #333;border-radius:0.3rem;}
+    </style>
+    <script>
+      var flashScrollTimer = setInterval(function() {
+        var el = document.getElementById('flashlog');
+        if (el) el.scrollTop = el.scrollHeight;
+      }, 200);
+      function stopFlashScroll() {
+        if (flashScrollTimer) { clearInterval(flashScrollTimer); flashScrollTimer = null; }
+        var el = document.getElementById('flashlog');
+        if (el) el.scrollTop = el.scrollHeight;
+      }
+      function confirmReboot() {
+        if (confirm('Reboot camera now?')) {
+          window.open('/cgi-bin/camreboot', '_self');
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class='wrap'>
+$(yacam_render_header firmware)
+      <h2>Firmware Update Progress</h2>
+EOF
 
-# CGI output must start with at least empty line (or headers)
-printf '\r\n'
-
+CR=$(printf '\r')
 IFS="$CR"
 read -r delim_line
 IFS=""
 
 while read -r line; do
-    test x"$line" = x"" && break
-    test x"$line" = x"$CR" && break
+	[ "$line" = "" ] && break
+	[ "$line" = "$CR" ] && break
 done
 
-cat >"$file"
+cat > "$file"
 
-# We need to delete the tail of "\r\ndelim_line--\r\n"
 tail_len=$((${#delim_line} + 6))
+filesize=$(wc -c < "$file")
 
-# Get and check file size
-# filesize=`stat -c"%s" "$file"`
-filesize=`wc -c "$file" | awk '{print $1}'`
-
-test "$filesize" -lt "$tail_len" && exit 1
-
-# Check that tail is correct
-dd if="$file" skip=$((filesize - tail_len)) bs=1 count=1000 >"$file.tail" 2>/dev/null
-printf "\r\n%s--\r\n" "$delim_line" >"$file.tail.expected"
-
-if ! diff -q "$file.tail" "$file.tail.expected" >/dev/null; then
-    echo "      <h1>Malformed file upload</h1>"
-    echo "    </div>"
-    echo "  </body>"
-    echo "</html>"
-    exit 1
+UPLOAD_OK=1
+if [ "$filesize" -lt "$tail_len" ]; then
+	UPLOAD_OK=0
+else
+	dd if="$file" skip=$((filesize - tail_len)) bs=1 count=1000 > "$file.tail" 2>/dev/null
+	printf "\r\n%s--\r\n" "$delim_line" > "$file.tail.expected"
+	if ! diff -q "$file.tail" "$file.tail.expected" >/dev/null 2>&1; then
+		UPLOAD_OK=0
+	fi
+	rm -f "$file.tail" "$file.tail.expected"
 fi
-rm "$file.tail"
-rm "$file.tail.expected"
 
-# Truncate the file
-dd of="$file" seek=$((filesize - tail_len)) bs=1 count=0 >/dev/null 2>/dev/null
+if [ "$UPLOAD_OK" != "1" ]; then
+	rm -f "$file"
+	cat <<'EOF'
+      <div class='alert-err'><b>Malformed or empty file upload.</b> Firmware was not modified and the camera was not rebooted.</div>
+      <a class='btn' href='/cgi-bin/firmware'>Back to Firmware Update</a>
+      <a class='btn bgrn' href='/cgi-bin/config'>Back to Main Page</a>
+    </div>
+    <script>stopFlashScroll();</script>
+  </body>
+</html>
+EOF
+	exit 0
+fi
 
-echo "      <h1>File upload has been accepted</h1>"
-echo "      <textarea id='firm' name='firm' rows='120' cols='80' readonly>"
+dd of="$file" seek=$((filesize - tail_len)) bs=1 count=0 >/dev/null 2>&1
 
-/usr/bin/upgrade_yacam.sh "www" "$file" "y"
+echo "      <p>File upload accepted. Flashing firmware — do not unplug power...</p>"
+echo "      <pre id='flashlog'>"
 
-echo "      </textarea>"
-echo "    </div>"
-echo "  </body>"
-echo "</html>"
+RC_FILE="/tmp/yacam_upgrade_rc_$$"
+rm -f "$RC_FILE"
+( /usr/bin/upgrade_yacam.sh "www" "$file" "y" 2>&1; echo $? > "$RC_FILE" ) \
+	| awk 'BEGIN{RS="\r|\n"} length($0){print $0; fflush()}'
+RC=$(cat "$RC_FILE" 2>/dev/null)
+rm -f "$RC_FILE" "$file"
+[ -z "$RC" ] && RC=1
 
+echo "</pre>"
+
+if [ "$RC" = "0" ]; then
+	cat <<'EOF'
+      <div class='alert-ok'><b>Firmware flashed successfully!</b> The camera is rebooting now. Returning to the main page in <span id='cd'>25</span>s...</div>
+      <a class='btn bgrn' href='/cgi-bin/config'>Go to Main Page Now</a>
+    </div>
+    <script>
+      stopFlashScroll();
+      var sec = 25;
+      var t = setInterval(function() {
+        sec--;
+        var el = document.getElementById('cd');
+        if (el) el.textContent = sec;
+        if (sec <= 0) { clearInterval(t); window.location.href = '/'; }
+      }, 1000);
+    </script>
+  </body>
+</html>
+EOF
+else
+	cat <<EOF
+      <div class='alert-err'><b>Firmware update failed (exit code ${RC}).</b> Camera was <b>not</b> automatically rebooted. Review the log above and choose your next step:</div>
+      <a class='btn' href='/cgi-bin/firmware'>Retry / Back to Firmware Update</a>
+      <a class='btn bgrn' href='/cgi-bin/config'>Back to Main Page</a>
+      <button type='button' class='bred' onclick='confirmReboot()'>Reboot Camera</button>
+    </div>
+    <script>stopFlashScroll();</script>
+  </body>
+</html>
+EOF
+fi

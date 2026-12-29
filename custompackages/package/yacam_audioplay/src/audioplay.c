@@ -889,6 +889,9 @@ int main(int argc, char **argv) {
     }
 
     if (!output_path) {
+        if (!g_stop) {
+            usleep(120000); /* let speaker amp/room tail decay before unmuting mic */
+        }
         unlink(ACTIVE_FLAG_PATH);
         remove_pid_file();
         if (lock_fd >= 0) {

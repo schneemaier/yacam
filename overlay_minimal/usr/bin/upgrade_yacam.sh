@@ -81,57 +81,51 @@ case "$MODE" in
       echo "Failed to download YaCAM $2 OTA from GitHub."
       exit 1
     fi
-    echo "\nFile Downloaded!"
+    echo "File Downloaded!"
     tar -xvf /tmp/demo_ota.tar
-    if [[ $? -ne 0 ]]; then
-      echo "TAR error. Reboot in 5 seconds"
-      do_reboot &
+    if [ $? -ne 0 ]; then
+      echo "ERROR: TAR extraction failed. Not rebooting automatically."
       exit 1
     fi
     echo "Image downloaded and extracted successfully."
-    if [ `cat /tmp/otatype.txt` != "$OTATYPE" ]
+    if [ "$(cat /tmp/otatype.txt 2>/dev/null)" != "$OTATYPE" ]
     then
-      echo "Incorrect OTA type. Reboot in 5 seconds"
-      do_reboot &
+      echo "ERROR: Incorrect OTA type (expected $OTATYPE, got $(cat /tmp/otatype.txt 2>/dev/null)). Not rebooting automatically."
       exit 1
     fi
-    # is this the rigth GIT version?
-    CURRENT=`cat /etc/GITVERSION`
-    NEW=`cat /tmp/gitrev.txt`
-    if [ $CURRENT == $NEW ]
+    # is this the right GIT version?
+    CURRENT=$(cat /etc/GITVERSION 2>/dev/null)
+    NEW=$(cat /tmp/gitrev.txt 2>/dev/null)
+    if [ -n "$CURRENT" ] && [ "$CURRENT" = "$NEW" ]
     then
-      echo "Latest version already installed!"
-      echo "Reboot in 5 seconds!"
+      echo "Latest version ($CURRENT) is already installed. No update needed."
       exit 1
     fi
     ;;
   SD)
     mount /dev/mmcblk0p1 /sdcard
     cp /sdcard/$2 /tmp/demo_ota.tar
-    if [[ $? -ne 0 ]]; then
-      echo "Failed to copy YaCAM $2 from SD card."
+    if [ $? -ne 0 ]; then
+      echo "ERROR: Failed to copy YaCAM $2 from SD card."
       exit 1
     fi
     tar -xvf /tmp/demo_ota.tar
-    if [[ $? -ne 0 ]]; then
-      echo "TAR error. Reboot in 5 seconds"
-      do_reboot &
+    if [ $? -ne 0 ]; then
+      echo "ERROR: TAR extraction failed. Not rebooting automatically."
       exit 1
     fi
     echo "Image extracted successfully."
     ;;
   WWW)
     tar -xvf "$2"
-    if [[ $? -ne 0 ]]; then
-      echo "TAR error. Reboot in 5 seconds"
-      do_reboot &
+    if [ $? -ne 0 ]; then
+      echo "ERROR: TAR extraction failed. Not rebooting automatically."
       exit 1
     fi
-    echo "<p>Image extracted successfully.</p>"
-    if [ `cat /tmp/otatype.txt` != "$OTATYPE" ]
+    echo "Image extracted successfully."
+    if [ "$(cat /tmp/otatype.txt 2>/dev/null)" != "$OTATYPE" ]
     then
-      echo "Incorrect OTA type. Reboot in 5 seconds"
-      do_reboot &
+      echo "ERROR: Incorrect OTA type (expected $OTATYPE, got $(cat /tmp/otatype.txt 2>/dev/null)). Not rebooting automatically."
       exit 1
     fi
 
@@ -168,12 +162,12 @@ while true; do
     echo
     if [[ $REPLY =~ ^[Yy]$ ]]
     then
-      do_reboot &
+      do_reboot </dev/null >/dev/null 2>&1 &
     fi
     exit 0
   else
     echo -e "\nUpgrade finished! Rebooting in 5 seconds...."
-    do_reboot &
+    do_reboot </dev/null >/dev/null 2>&1 &
     exit 0
   fi
 done
