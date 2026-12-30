@@ -30,6 +30,12 @@ rm -rf "${TARGET_DIR}/etc/wpa_supplicant.conf"
 # remove /var/log symlink. Due to overlayfs bug it is not possible to modify it. It is recreated on boot in the overlayfs
 rm -rf "${TARGET_DIR}/var/log"
 
+# Remove duplicate Buildroot 2025.02 init scripts superseded by YaCAM's S01logging, S05crond, and S20urandom
+rm -f "${TARGET_DIR}/etc/init.d/S01syslogd" \
+      "${TARGET_DIR}/etc/init.d/S02klogd" \
+      "${TARGET_DIR}/etc/init.d/S50crond" \
+      "${TARGET_DIR}/etc/init.d/S01seedrng"
+
 cd /src
 #GIT_REVISION=$(git rev-parse --quiet --short HEAD)
 GIT_REVISION=$(git rev-parse --quiet --short HEAD)
