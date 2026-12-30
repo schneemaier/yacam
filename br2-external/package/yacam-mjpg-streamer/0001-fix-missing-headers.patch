@@ -1,0 +1,40 @@
+diff --git a/mjpg-streamer-experimental/plugins/input_http/mjpg-proxy.c b/mjpg-streamer-experimental/plugins/input_http/mjpg-proxy.c
+index eb53046..b361727 100644
+--- a/mjpg-streamer-experimental/plugins/input_http/mjpg-proxy.c
++++ b/mjpg-streamer-experimental/plugins/input_http/mjpg-proxy.c
+@@ -18,6 +18,7 @@
+ *******************************************************************************/
+ 
+ #include <sys/types.h>
++#include <errno.h>
+ #include <sys/stat.h>
+ #include <fcntl.h>
+ #include <sys/socket.h>
+diff --git a/mjpg-streamer-experimental/plugins/input_v4l2loopback/input_v4l2loopback.c b/mjpg-streamer-experimental/plugins/input_v4l2loopback/input_v4l2loopback.c
+index acc7a89..119536c 100644
+--- a/mjpg-streamer-experimental/plugins/input_v4l2loopback/input_v4l2loopback.c
++++ b/mjpg-streamer-experimental/plugins/input_v4l2loopback/input_v4l2loopback.c
+@@ -22,6 +22,7 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <unistd.h>
++#include <errno.h>
+ #include <string.h>
+ #include <getopt.h>
+ #include <pthread.h>
+@@ -31,6 +32,7 @@
+ #include <dirent.h>
+ #include <sys/stat.h>
+ #include <fcntl.h>
++#include <sys/ioctl.h>
+ #include <sys/mman.h>
+ 
+ #include "../../mjpg_streamer.h"
+@@ -43,6 +45,7 @@ static pthread_t worker;
+ static globals *pglobal;
+ 
+ void *worker_thread(void *);
++int xioctl(int fd, int request, void *arg);
+ void worker_cleanup(void *);
+ void help(void);
+ 
