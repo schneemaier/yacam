@@ -11,7 +11,7 @@ index eb53046..b361727 100644
  #include <fcntl.h>
  #include <sys/socket.h>
 diff --git a/mjpg-streamer-experimental/plugins/input_v4l2loopback/input_v4l2loopback.c b/mjpg-streamer-experimental/plugins/input_v4l2loopback/input_v4l2loopback.c
-index acc7a89..119536c 100644
+index acc7a89..95e0fc6 100644
 --- a/mjpg-streamer-experimental/plugins/input_v4l2loopback/input_v4l2loopback.c
 +++ b/mjpg-streamer-experimental/plugins/input_v4l2loopback/input_v4l2loopback.c
 @@ -22,6 +22,7 @@
@@ -38,3 +38,12 @@ index acc7a89..119536c 100644
  void worker_cleanup(void *);
  void help(void);
  
+@@ -382,7 +385,7 @@ void *worker_thread(void *arg)
+     }
+ 
+     // Tell the device to stop streaming (called only once)
+-    if(xioctl(v4l2_device_fd, VIDIOC_STREAMOFF) == -1) {
++    if(xioctl(v4l2_device_fd, VIDIOC_STREAMOFF, &buf.type) == -1) {
+         perror("Unable to stop stream using VIDIOC_STREAMOFF\n");
+         return NULL;
+     }
