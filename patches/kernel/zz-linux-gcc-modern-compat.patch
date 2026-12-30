@@ -1,6 +1,6 @@
 diff -Naur kernel-3.10.14/arch/mips/include/asm/asmmacro-32.h kernel-3.10.14-mod/arch/mips/include/asm/asmmacro-32.h
 --- kernel-3.10.14/arch/mips/include/asm/asmmacro-32.h	2018-09-21 14:41:22.000000000 +0000
-+++ kernel-3.10.14-mod/arch/mips/include/asm/asmmacro-32.h	2026-12-29 23:45:04.476636635 +0000
++++ kernel-3.10.14-mod/arch/mips/include/asm/asmmacro-32.h	2026-12-30 00:35:44.633187135 +0000
 @@ -62,6 +62,7 @@
  	.macro  fpu_save_double thread status tmp
  	.set    push
@@ -26,7 +26,7 @@ diff -Naur kernel-3.10.14/arch/mips/include/asm/asmmacro-32.h kernel-3.10.14-mod
  	cfc1	\tmp1,  fcr31
  	sdc1	$f0,  THREAD_FPR0(\thread)
  	sdc1	$f2,  THREAD_FPR2(\thread)
-@@ -147,6 +151,7 @@
+@@ -147,9 +151,12 @@
  	sdc1	$f28, THREAD_FPR28(\thread)
  	sdc1	$f30, THREAD_FPR30(\thread)
  	sw	\tmp1, THREAD_FCR31(\thread)
@@ -34,7 +34,16 @@ diff -Naur kernel-3.10.14/arch/mips/include/asm/asmmacro-32.h kernel-3.10.14-mod
  	.endm
  
  	.macro	fpu_save_single thread tmp=t0
-@@ -187,6 +192,8 @@
++	.set	push
++	.set	hardfloat
+ 	cfc1	\tmp,  fcr31
+ 	swc1	$f0,  THREAD_FPR0(\thread)
+ 	swc1	$f1,  THREAD_FPR1(\thread)
+@@ -184,9 +191,12 @@
+ 	swc1	$f30, THREAD_FPR30(\thread)
+ 	swc1	$f31, THREAD_FPR31(\thread)
+ 	sw	\tmp, THREAD_FCR31(\thread)
++	.set	pop
  	.endm
  
  	.macro	fpu_restore_double thread status tmp=t0
@@ -43,7 +52,7 @@ diff -Naur kernel-3.10.14/arch/mips/include/asm/asmmacro-32.h kernel-3.10.14-mod
  	lw	\tmp, THREAD_FCR31(\thread)
  	ldc1	$f0,  THREAD_FPR0(\thread)
  	ldc1	$f2,  THREAD_FPR2(\thread)
-@@ -205,6 +212,7 @@
+@@ -205,9 +215,12 @@
  	ldc1	$f28, THREAD_FPR28(\thread)
  	ldc1	$f30, THREAD_FPR30(\thread)
  	ctc1	\tmp, fcr31
@@ -51,9 +60,111 @@ diff -Naur kernel-3.10.14/arch/mips/include/asm/asmmacro-32.h kernel-3.10.14-mod
  	.endm
  
  	.macro	fpu_restore_single thread tmp=t0
++	.set	push
++	.set	hardfloat
+ 	lw	\tmp, THREAD_FCR31(\thread)
+ 	lwc1	$f0,  THREAD_FPR0(\thread)
+ 	lwc1	$f1,  THREAD_FPR1(\thread)
+@@ -242,6 +255,7 @@
+ 	lwc1	$f30, THREAD_FPR30(\thread)
+ 	lwc1	$f31, THREAD_FPR31(\thread)
+ 	ctc1	\tmp, fcr31
++	.set	pop
+ 	.endm
+ 
+ #endif  // CONFIG_CPU_MIPS32_R2
+diff -Naur kernel-3.10.14/arch/mips/include/asm/mipsregs.h kernel-3.10.14-mod/arch/mips/include/asm/mipsregs.h
+--- kernel-3.10.14/arch/mips/include/asm/mipsregs.h	2018-09-21 14:41:21.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/include/asm/mipsregs.h	2026-12-30 00:35:44.628508686 +0000
+@@ -1258,6 +1258,7 @@
+ 	"	# gas fails to assemble cfc1 for some archs,	\n"	\
+ 	"	# like Octeon.					\n"	\
+ 	"	.set	mips1					\n"	\
++	"	.set	hardfloat				\n"	\
+ 	"	cfc1	%0,"STR(source)"			\n"	\
+ 	"	.set	pop					\n"	\
+ 	: "=r" (__res));						\
+@@ -1272,6 +1273,7 @@
+ 	"	# gas fails to assemble cfc1 for some archs,	\n"	\
+ 	"	# like Octeon.					\n"	\
+ 	"	.set	mips1					\n"	\
++	"	.set	hardfloat				\n"	\
+ 	"       ctc1    %0,"STR(dest)"                          \n"     \
+ 	"	.set	pop					\n"	\
+ 	:: "r" (value));                                                \
+diff -Naur kernel-3.10.14/arch/mips/Kbuild kernel-3.10.14-mod/arch/mips/Kbuild
+--- kernel-3.10.14/arch/mips/Kbuild	2018-09-21 14:41:21.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/Kbuild	2026-12-30 00:35:44.623105610 +0000
+@@ -1,7 +1,7 @@
+ # Fail on warnings - also for files referenced in subdirs
+ # -Werror can be disabled for specific files using:
+ # CFLAGS_<file.o> := -Wno-error
+-subdir-ccflags-y := -Werror
++# subdir-ccflags-y := -Werror
+ 
+ # platform specific definitions
+ include arch/mips/Kbuild.platforms
+diff -Naur kernel-3.10.14/arch/mips/kernel/branch.c kernel-3.10.14-mod/arch/mips/kernel/branch.c
+--- kernel-3.10.14/arch/mips/kernel/branch.c	2018-09-21 14:41:27.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/kernel/branch.c	2026-12-30 00:35:44.628892455 +0000
+@@ -366,7 +366,7 @@
+ 	case cop1_op:
+ 		preempt_disable();
+ 		if (is_fpu_owner())
+-			asm volatile("cfc1\t%0,$31" : "=r" (fcr31));
++			asm volatile(".set push\n\t.set hardfloat\n\tcfc1\t%0,$31\n\t.set pop" : "=r" (fcr31));
+ 		else
+ 			fcr31 = current->thread.fpu.fcr31;
+ 		preempt_enable();
+diff -Naur kernel-3.10.14/arch/mips/kernel/genex.S kernel-3.10.14-mod/arch/mips/kernel/genex.S
+--- kernel-3.10.14/arch/mips/kernel/genex.S	2018-09-21 14:41:27.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/kernel/genex.S	2026-12-30 00:35:44.628816066 +0000
+@@ -416,6 +416,7 @@
+ 	.set	push
+ 	/* gas fails to assemble cfc1 for some archs (octeon).*/ \
+ 	.set	mips1
++	.set	hardfloat
+ 	cfc1	a1, fcr31
+ 	li	a2, ~(0x3f << 12)
+ 	and	a2, a1
+diff -Naur kernel-3.10.14/arch/mips/kernel/ptrace.c kernel-3.10.14-mod/arch/mips/kernel/ptrace.c
+--- kernel-3.10.14/arch/mips/kernel/ptrace.c	2018-09-21 14:41:27.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/kernel/ptrace.c	2026-12-30 00:35:44.628991571 +0000
+@@ -129,13 +129,13 @@
+ 			unsigned int vpflags = dvpe();
+ 			flags = read_c0_status();
+ 			__enable_fpu();
+-			__asm__ __volatile__("cfc1\t%0,$0" : "=r" (tmp));
++			__asm__ __volatile__(".set push\n\t.set hardfloat\n\tcfc1\t%0,$0\n\t.set pop" : "=r" (tmp));
+ 			write_c0_status(flags);
+ 			evpe(vpflags);
+ 		} else {
+ 			flags = read_c0_status();
+ 			__enable_fpu();
+-			__asm__ __volatile__("cfc1\t%0,$0" : "=r" (tmp));
++			__asm__ __volatile__(".set push\n\t.set hardfloat\n\tcfc1\t%0,$0\n\t.set pop" : "=r" (tmp));
+ 			write_c0_status(flags);
+ 		}
+ 	} else {
+@@ -348,13 +348,13 @@
+ 				unsigned int vpflags = dvpe();
+ 				flags = read_c0_status();
+ 				__enable_fpu();
+-				__asm__ __volatile__("cfc1\t%0,$0": "=r" (tmp));
++				__asm__ __volatile__(".set push\n\t.set hardfloat\n\tcfc1\t%0,$0\n\t.set pop" : "=r" (tmp));
+ 				write_c0_status(flags);
+ 				evpe(vpflags);
+ 			} else {
+ 				flags = read_c0_status();
+ 				__enable_fpu();
+-				__asm__ __volatile__("cfc1\t%0,$0": "=r" (tmp));
++				__asm__ __volatile__(".set push\n\t.set hardfloat\n\tcfc1\t%0,$0\n\t.set pop" : "=r" (tmp));
+ 				write_c0_status(flags);
+ 			}
+ #ifdef CONFIG_MIPS_MT_SMTC
 diff -Naur kernel-3.10.14/arch/mips/kernel/r4k_fpu.S kernel-3.10.14-mod/arch/mips/kernel/r4k_fpu.S
 --- kernel-3.10.14/arch/mips/kernel/r4k_fpu.S	2018-09-21 14:41:27.000000000 +0000
-+++ kernel-3.10.14-mod/arch/mips/kernel/r4k_fpu.S	2026-12-29 23:45:04.467744734 +0000
++++ kernel-3.10.14-mod/arch/mips/kernel/r4k_fpu.S	2026-12-30 00:35:44.621010274 +0000
 @@ -22,6 +22,7 @@
  	.macro	EX insn, reg, src
  	.set	push
@@ -72,25 +183,17 @@ diff -Naur kernel-3.10.14/arch/mips/kernel/r4k_fpu.S kernel-3.10.14-mod/arch/mip
  	cfc1	t1, fcr31
 diff -Naur kernel-3.10.14/arch/mips/kernel/r4k_switch.S kernel-3.10.14-mod/arch/mips/kernel/r4k_switch.S
 --- kernel-3.10.14/arch/mips/kernel/r4k_switch.S	2018-09-21 14:41:27.000000000 +0000
-+++ kernel-3.10.14-mod/arch/mips/kernel/r4k_switch.S	2026-12-29 23:45:04.470843303 +0000
-@@ -244,6 +244,8 @@
- #endif /* CONFIG_64BIT */
- 
- #ifdef CONFIG_CPU_MIPS32
++++ kernel-3.10.14-mod/arch/mips/kernel/r4k_switch.S	2026-12-30 00:35:44.637426133 +0000
+@@ -197,6 +197,8 @@
+ 	mtc0	t0, CP0_STATUS
+ #endif /* CONFIG_MIPS_MT_SMTC */
+ 	enable_fpu_hazard
 +	.set	push
 +	.set	hardfloat
- #ifdef CONFIG_CPU_MIPS32_R2
- 	sll     t0, t0, 31 - _ST0_FR
- 	bgez    t0, 2f                          # 16 / 32 register mode?
-@@ -290,6 +292,7 @@
- 	mtc1	t1, $f29
- 	mtc1	t1, $f30
- 	mtc1	t1, $f31
-+	.set	pop
  
- #ifdef CONFIG_CPU_MIPS32_R2
- 	bgez    t0, 1f                          # 16 / 32 register mode?
-@@ -297,6 +300,7 @@
+ #if defined(CONFIG_CPU_MIPS32) || defined(CONFIG_CPU_MIPS64)
+ 	li      t2, MIPS_FPIR_HAS2008
+@@ -297,6 +299,7 @@
  	move    t1, t3                          # move SNaN, DP high word
  	.set    push
  	.set    mips64r2
@@ -98,9 +201,16 @@ diff -Naur kernel-3.10.14/arch/mips/kernel/r4k_switch.S kernel-3.10.14-mod/arch/
  	mthc1   t1, $f0
  	mthc1   t1, $f1
  	mthc1   t1, $f2
+@@ -351,5 +354,6 @@
+ 	dmtc1	t1, $f28
+ 	dmtc1	t1, $f30
+ #endif /* CONFIG_CPU_MIPS32 */
++	.set	pop
+ 	jr	ra
+ 	END(_init_fpu)
 diff -Naur kernel-3.10.14/arch/mips/Makefile kernel-3.10.14-mod/arch/mips/Makefile
 --- kernel-3.10.14/arch/mips/Makefile	2018-09-21 14:41:25.000000000 +0000
-+++ kernel-3.10.14-mod/arch/mips/Makefile	2026-12-29 23:45:04.466274624 +0000
++++ kernel-3.10.14-mod/arch/mips/Makefile	2026-12-30 00:35:44.621322546 +0000
 @@ -88,7 +88,7 @@
  # crossformat linking we rely on the elf2ecoff tool for format conversion.
  #
@@ -110,9 +220,47 @@ diff -Naur kernel-3.10.14/arch/mips/Makefile kernel-3.10.14-mod/arch/mips/Makefi
  LDFLAGS_vmlinux			+= -G 0 -static -n -nostdlib
  KBUILD_AFLAGS_MODULE		+= -mlong-calls
  KBUILD_CFLAGS_MODULE		+= -mlong-calls
+diff -Naur kernel-3.10.14/arch/mips/math-emu/cp1emu.c kernel-3.10.14-mod/arch/mips/math-emu/cp1emu.c
+--- kernel-3.10.14/arch/mips/math-emu/cp1emu.c	2018-09-21 14:41:20.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/math-emu/cp1emu.c	2026-12-30 00:35:44.625691273 +0000
+@@ -567,7 +567,7 @@
+ 		case mm_bc1t_op:
+ 			preempt_disable();
+ 			if (is_fpu_owner())
+-				asm volatile("cfc1\t%0,$31" : "=r" (fcr31));
++				asm volatile(".set push\n\t.set hardfloat\n\tcfc1\t%0,$31\n\t.set pop" : "=r" (fcr31));
+ 			else
+ 				fcr31 = current->thread.fpu.fcr31;
+ 			preempt_enable();
+@@ -816,7 +816,7 @@
+ 		if (insn.i_format.rs == bc_op) {
+ 			preempt_disable();
+ 			if (is_fpu_owner())
+-				asm volatile("cfc1\t%0,$31" : "=r" (fcr31));
++				asm volatile(".set push\n\t.set hardfloat\n\tcfc1\t%0,$31\n\t.set pop" : "=r" (fcr31));
+ 			else
+ 				fcr31 = current->thread.fpu.fcr31;
+ 			preempt_enable();
+@@ -874,13 +874,13 @@
+ #define SIFROMREG(si, x) ((si) = cop1_64bit(xcp) || !(x & 1) ? \
+ 			(int)ctx->fpr[x] : (int)(ctx->fpr[x & ~1] >> 32))
+ 
+-#define SITOREG(si, x)	(ctx->fpr[x & ~(cop1_64bit(xcp) == 0)] = \
++#define SITOREG(si, x)	(ctx->fpr[x & ~((int)(cop1_64bit(xcp) == 0))] = \
+ 			cop1_64bit(xcp) || !(x & 1) ? \
+ 			ctx->fpr[x & ~1] >> 32 << 32 | (u32)(si) : \
+ 			ctx->fpr[x & ~1] << 32 >> 32 | (u64)(si) << 32)
+ 
+-#define DIFROMREG(di, x) ((di) = ctx->fpr[x & ~(cop1_64bit(xcp) == 0)])
+-#define DITOREG(di, x)	(ctx->fpr[x & ~(cop1_64bit(xcp) == 0)] = (di))
++#define DIFROMREG(di, x) ((di) = ctx->fpr[x & ~((int)(cop1_64bit(xcp) == 0))])
++#define DITOREG(di, x)	(ctx->fpr[x & ~((int)(cop1_64bit(xcp) == 0))] = (di))
+ 
+ #define SPFROMREG(sp, x) SIFROMREG((sp).bits, x)
+ #define SPTOREG(sp, x)	SITOREG((sp).bits, x)
 diff -Naur kernel-3.10.14/include/linux/compiler-gcc5.h kernel-3.10.14-mod/include/linux/compiler-gcc5.h
 --- kernel-3.10.14/include/linux/compiler-gcc5.h	1970-01-01 00:00:00.000000000 +0000
-+++ kernel-3.10.14-mod/include/linux/compiler-gcc5.h	2026-12-29 23:45:04.465952226 +0000
++++ kernel-3.10.14-mod/include/linux/compiler-gcc5.h	2026-12-30 00:35:44.621484750 +0000
 @@ -0,0 +1,27 @@
 +#ifndef __LINUX_COMPILER_H
 +#error "Please don't include <linux/compiler-gcc5.h> directly, include <linux/compiler.h> instead."
@@ -143,7 +291,7 @@ diff -Naur kernel-3.10.14/include/linux/compiler-gcc5.h kernel-3.10.14-mod/inclu
 +#define KASAN_ABI_VERSION 4
 diff -Naur kernel-3.10.14/include/linux/compiler-gcc.h kernel-3.10.14-mod/include/linux/compiler-gcc.h
 --- kernel-3.10.14/include/linux/compiler-gcc.h	2018-09-21 14:39:49.000000000 +0000
-+++ kernel-3.10.14-mod/include/linux/compiler-gcc.h	2026-12-29 23:45:04.465758858 +0000
++++ kernel-3.10.14-mod/include/linux/compiler-gcc.h	2026-12-30 00:35:44.621583606 +0000
 @@ -97,10 +97,14 @@
  #define __maybe_unused			__attribute__((unused))
  #define __always_unused			__attribute__((unused))
@@ -161,7 +309,16 @@ diff -Naur kernel-3.10.14/include/linux/compiler-gcc.h kernel-3.10.14-mod/includ
  #define __noclone	/* not needed */
 diff -Naur kernel-3.10.14/include/linux/log2.h kernel-3.10.14-mod/include/linux/log2.h
 --- kernel-3.10.14/include/linux/log2.h	2018-09-21 14:39:46.000000000 +0000
-+++ kernel-3.10.14-mod/include/linux/log2.h	2026-12-29 23:45:04.466036287 +0000
++++ kernel-3.10.14-mod/include/linux/log2.h	2026-12-30 00:35:44.623787166 +0000
+@@ -18,7 +18,7 @@
+ /*
+  * deal with unrepresentable constant logarithms
+  */
+-extern __attribute__((const, noreturn))
++extern __attribute__((const))
+ int ____ilog2_NaN(void);
+ 
+ /*
 @@ -85,7 +85,7 @@
  #define ilog2(n)				\
  (						\
@@ -173,7 +330,7 @@ diff -Naur kernel-3.10.14/include/linux/log2.h kernel-3.10.14-mod/include/linux/
  		(n) & (1ULL << 61) ? 61 :	\
 diff -Naur kernel-3.10.14/Makefile kernel-3.10.14-mod/Makefile
 --- kernel-3.10.14/Makefile	2018-09-21 14:41:04.000000000 +0000
-+++ kernel-3.10.14-mod/Makefile	2026-12-29 23:45:04.465500460 +0000
++++ kernel-3.10.14-mod/Makefile	2026-12-30 00:35:44.622197045 +0000
 @@ -241,7 +241,7 @@
  
  HOSTCC       = gcc
@@ -215,9 +372,21 @@ diff -Naur kernel-3.10.14/Makefile kernel-3.10.14-mod/Makefile
  
  # disable invalid "can't wrap" optimizations for signed / pointers
  KBUILD_CFLAGS	+= $(call cc-option,-fno-strict-overflow)
+diff -Naur kernel-3.10.14/scripts/dtc/dtc-lexer.l kernel-3.10.14-mod/scripts/dtc/dtc-lexer.l
+--- kernel-3.10.14/scripts/dtc/dtc-lexer.l	2018-09-21 14:41:04.000000000 +0000
++++ kernel-3.10.14-mod/scripts/dtc/dtc-lexer.l	2026-12-30 00:35:44.637593158 +0000
+@@ -39,7 +39,7 @@
+ #include "srcpos.h"
+ #include "dtc-parser.tab.h"
+ 
+-YYLTYPE yylloc;
++extern YYLTYPE yylloc;
+ 
+ /* CAUTION: this will stop working if we ever use yyless() or yyunput() */
+ #define	YY_USER_ACTION \
 diff -Naur kernel-3.10.14/scripts/dtc/dtc-lexer.lex.c_shipped kernel-3.10.14-mod/scripts/dtc/dtc-lexer.lex.c_shipped
 --- kernel-3.10.14/scripts/dtc/dtc-lexer.lex.c_shipped	2018-09-21 14:41:04.000000000 +0000
-+++ kernel-3.10.14-mod/scripts/dtc/dtc-lexer.lex.c_shipped	2026-12-29 23:45:04.466184129 +0000
++++ kernel-3.10.14-mod/scripts/dtc/dtc-lexer.lex.c_shipped	2026-12-30 00:35:44.622501135 +0000
 @@ -637,7 +637,7 @@
  #include "srcpos.h"
  #include "dtc-parser.tab.h"
