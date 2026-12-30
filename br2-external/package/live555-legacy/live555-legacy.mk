@@ -49,6 +49,7 @@ endef
 
 define LIVE555_LEGACY_INSTALL_TARGET_CMDS
 	$(TARGET_MAKE_ENV) $(MAKE) DESTDIR=$(TARGET_DIR) PREFIX=/usr -C $(@D) install
+	rm -f $(TARGET_DIR)/usr/bin/live555MediaServer $(TARGET_DIR)/usr/bin/live555ProxyServer
 endef
 
 $(eval $(generic-package))
