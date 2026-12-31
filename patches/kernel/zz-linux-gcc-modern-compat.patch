@@ -258,10 +258,30 @@ diff -Naur kernel-3.10.14/arch/mips/math-emu/cp1emu.c kernel-3.10.14-mod/arch/mi
  
  #define SPFROMREG(sp, x) SIFROMREG((sp).bits, x)
  #define SPTOREG(sp, x)	SITOREG((sp).bits, x)
+diff -Naur kernel-3.10.14/arch/mips/xburst/soc-t20/common/clk/clk_cgu.c kernel-3.10.14-mod/arch/mips/xburst/soc-t20/common/clk/clk_cgu.c
+--- kernel-3.10.14/arch/mips/xburst/soc-t20/common/clk/clk_cgu.c	2018-09-21 14:41:27.000000000 +0000
++++ kernel-3.10.14-mod/arch/mips/xburst/soc-t20/common/clk/clk_cgu.c	2026-12-31 01:55:00.000000000 +0000
+@@ -103,12 +103,14 @@
+ 	if (!(strcmp(clk->name, "cgu_i2s"))) {
+ 		unsigned int reg_val = 0;
+ 		int m = 0, n = 0;
+-		reg_val = cpm_inl(cgu_clks[no].off) & 0xf0000000;
++		reg_val = cpm_inl(cgu_clks[no].off);
+ 		n = reg_val & 0x1fff;
+ 		m = (reg_val >> 13) & 0x1ff;
+ 
+ 		printk(KERN_DEBUG"%s, parent = %ld, rate = %ld, m = %d, n = %d, reg val = 0x%08x\n",
+-				__func__, clk->parent->rate, clk->rate, m, n, cpm_inl(cgu_clks[no].off));
++				__func__, clk->parent->rate, clk->rate, m, n, reg_val);
++		if (!n)
++			return 0;
+ 		return (clk->parent->rate * m) / n;
+ 	}
+ 
 diff -Naur kernel-3.10.14/include/linux/compiler-gcc5.h kernel-3.10.14-mod/include/linux/compiler-gcc5.h
 --- kernel-3.10.14/include/linux/compiler-gcc5.h	1970-01-01 00:00:00.000000000 +0000
-+++ kernel-3.10.14-mod/include/linux/compiler-gcc5.h	2026-12-30 00:35:44.621484750 +0000
-@@ -0,0 +1,27 @@
++++ kernel-3.10.14-mod/include/linux/compiler-gcc5.h	2026-12-31 01:55:00.000000000 +0000
+@@ -0,0 +1,33 @@
 +#ifndef __LINUX_COMPILER_H
 +#error "Please don't include <linux/compiler-gcc5.h> directly, include <linux/compiler.h> instead."
 +#endif
@@ -282,6 +302,8 @@ diff -Naur kernel-3.10.14/include/linux/compiler-gcc5.h kernel-3.10.14-mod/inclu
 +#define __noclone	__attribute__((__noclone__))
 +#define __visible	__attribute__((externally_visible))
 +
++#define asm_volatile_goto(x...)	do { asm goto(x); asm (""); } while (0)
++
 +#ifdef CONFIG_ARCH_USE_BUILTIN_BSWAP
 +#define __HAVE_BUILTIN_BSWAP32__
 +#define __HAVE_BUILTIN_BSWAP64__
@@ -289,6 +311,10 @@ diff -Naur kernel-3.10.14/include/linux/compiler-gcc5.h kernel-3.10.14-mod/inclu
 +#endif /* CONFIG_ARCH_USE_BUILTIN_BSWAP */
 +
 +#define KASAN_ABI_VERSION 4
++
++#ifndef OPTIMIZER_HIDE_VAR
++#define OPTIMIZER_HIDE_VAR(var) __asm__ ("" : "=r" (var) : "0" (var))
++#endif
 diff -Naur kernel-3.10.14/include/linux/compiler-gcc.h kernel-3.10.14-mod/include/linux/compiler-gcc.h
 --- kernel-3.10.14/include/linux/compiler-gcc.h	2018-09-21 14:39:49.000000000 +0000
 +++ kernel-3.10.14-mod/include/linux/compiler-gcc.h	2026-12-30 00:35:44.621583606 +0000
@@ -309,25 +335,41 @@ diff -Naur kernel-3.10.14/include/linux/compiler-gcc.h kernel-3.10.14-mod/includ
  #define __noclone	/* not needed */
 diff -Naur kernel-3.10.14/include/linux/log2.h kernel-3.10.14-mod/include/linux/log2.h
 --- kernel-3.10.14/include/linux/log2.h	2018-09-21 14:39:46.000000000 +0000
-+++ kernel-3.10.14-mod/include/linux/log2.h	2026-12-30 00:35:44.623787166 +0000
-@@ -18,7 +18,7 @@
- /*
-  * deal with unrepresentable constant logarithms
-  */
--extern __attribute__((const, noreturn))
-+extern __attribute__((const))
- int ____ilog2_NaN(void);
++++ kernel-3.10.14-mod/include/linux/log2.h	2026-12-31 01:55:00.000000000 +0000
+@@ -15,12 +15,6 @@
+ #include <linux/types.h>
+ #include <linux/bitops.h>
  
+-/*
+- * deal with unrepresentable constant logarithms
+- */
+-extern __attribute__((const, noreturn))
+-int ____ilog2_NaN(void);
+-
  /*
-@@ -85,7 +85,7 @@
+  * non-constant log of base 2 calculators
+  * - the arch may override these in asm/bitops.h if they can be implemented
+@@ -85,7 +79,7 @@
  #define ilog2(n)				\
  (						\
  	__builtin_constant_p(n) ? (		\
 -		(n) < 1 ? ____ilog2_NaN() :	\
-+		(n) < 1 ? 0 :	\
++		(n) < 2 ? 0 :			\
  		(n) & (1ULL << 63) ? 63 :	\
  		(n) & (1ULL << 62) ? 62 :	\
  		(n) & (1ULL << 61) ? 61 :	\
+@@ -148,10 +142,7 @@
+ 		(n) & (1ULL <<  4) ?  4 :	\
+ 		(n) & (1ULL <<  3) ?  3 :	\
+ 		(n) & (1ULL <<  2) ?  2 :	\
+-		(n) & (1ULL <<  1) ?  1 :	\
+-		(n) & (1ULL <<  0) ?  0 :	\
+-		____ilog2_NaN()			\
+-				   ) :		\
++		1 ) :				\
+ 	(sizeof(n) <= 4) ?			\
+ 	__ilog2_u32(n) :			\
+ 	__ilog2_u64(n)				\
 diff -Naur kernel-3.10.14/Makefile kernel-3.10.14-mod/Makefile
 --- kernel-3.10.14/Makefile	2018-09-21 14:41:04.000000000 +0000
 +++ kernel-3.10.14-mod/Makefile	2026-12-30 00:35:44.622197045 +0000
