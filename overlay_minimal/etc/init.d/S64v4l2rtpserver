@@ -58,15 +58,27 @@ start_v4l2rtsp() {
 			echo "No RTSP devices enabled"
 			return 0
 		fi
-		logger -s "Starting v4l2rtspserver ($DEVICES)"
+		AUDIO_CODEC_NUM=2
+		case "${AUDIO_CODEC:-PCMU}" in
+			L16)
+				AUDIO_CODEC_NUM=0
+				;;
+			PCMA)
+				AUDIO_CODEC_NUM=3
+				;;
+			*)
+				AUDIO_CODEC_NUM=2
+				;;
+		esac
+		logger -s "Starting v4l2rtspserver ($DEVICES, audio_codec=${AUDIO_CODEC:-PCMU})"
 		RTSP_LOG="/dev/null"
 		if [ "$ENABLE_LOGGING" = "1" ]; then
 			RTSP_LOG="/var/log/v4l2rtspserver.log"
 		fi
 		if [ "$ENABLE_AUTH" = "1" ]; then
-			/usr/bin/v4l2rtspserver -U "${USERNAME}:${PASSWORD}" -A 16000 -C 1 -a S16_LE -l 0 $DEVICES >> "$RTSP_LOG" 2>&1 &
+			/usr/bin/v4l2rtspserver -U "${USERNAME}:${PASSWORD}" -A 16000 -C 1 -a S16_LE -l "$AUDIO_CODEC_NUM" $DEVICES >> "$RTSP_LOG" 2>&1 &
 		else
-			/usr/bin/v4l2rtspserver -A 16000 -C 1 -a S16_LE -l 0 $DEVICES >> "$RTSP_LOG" 2>&1 &
+			/usr/bin/v4l2rtspserver -A 16000 -C 1 -a S16_LE -l "$AUDIO_CODEC_NUM" $DEVICES >> "$RTSP_LOG" 2>&1 &
 		fi
 	fi
 

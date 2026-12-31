@@ -195,6 +195,14 @@ $YACAM_HEADER
           <legend>Audio Settings</legend>
           <table class='cfg'>
             <tr>
+              <td>RTSP Audio Codec:</td>
+              <td><select id='NAUDIO_CODEC' name='NAUDIO_CODEC'>
+                <option value='PCMU'$NACPCMU>G.711 u-law / PCMU (8 kHz - tinyCam/NVR)</option>
+                <option value='PCMA'$NACPCMA>G.711 A-law / PCMA (8 kHz)</option>
+                <option value='L16'$NACL16>Linear PCM / L16 (16 kHz uncompressed)</option>
+              </select></td>
+            </tr>
+            <tr>
               <td>Audio Gain:</td>
               <td><select id='NAUDIO_GAIN' name='NAUDIO_GAIN'>
                 <option value='auto'$NAGAUTO>Auto (AGC)</option>
