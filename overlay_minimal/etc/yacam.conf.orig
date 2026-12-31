@@ -37,6 +37,8 @@ HTTPPROT=1
 
 # Enable audio on RTSP stream (0 - disable, 1 - enable)
 ENABLE_AUDIO=0
+# RTSP audio codec: PCMU (G.711 u-law 8kHz, default), PCMA (G.711 A-law 8kHz), L16 (16kHz PCM)
+AUDIO_CODEC=PCMU
 # Audio gain: auto (AGC) or manual level 0-100
 AUDIO_GAIN=auto
 # AGC maximum boost ceiling when AUDIO_GAIN=auto (25=Low, 50=Medium, 75=High, 100=Max)

@@ -32,6 +32,7 @@ NHOSTNAME=$(get_form_param "$POST_DATA" "NHOSTNAME")
 NENABLE_SCRIPTS=$(get_form_param "$POST_DATA" "NENABLE_SCRIPTS")
 NFPS=$(get_form_param "$POST_DATA" "NFPS")
 NENABLE_AUDIO=$(get_form_param "$POST_DATA" "NENABLE_AUDIO")
+NAUDIO_CODEC=$(get_form_param "$POST_DATA" "NAUDIO_CODEC")
 NAUDIO_GAIN=$(get_form_param "$POST_DATA" "NAUDIO_GAIN")
 NAUDIO_AGC_MAX=$(get_form_param "$POST_DATA" "NAUDIO_AGC_MAX")
 NSPEAKER_VOLUME=$(get_form_param "$POST_DATA" "NSPEAKER_VOLUME")
@@ -212,6 +213,16 @@ then
 			CAPTURERESTART=1
 			RTSPRESTART=1
 			echo "      <p>RTSP Audio updated</p>"
+			;;
+	esac
+fi
+if [ -n "$NAUDIO_CODEC" ] && [ "$NAUDIO_CODEC" != "${AUDIO_CODEC:-PCMU}" ]
+then
+	case "$NAUDIO_CODEC" in
+		PCMU|PCMA|L16)
+			set_conf_value /etc/yacam.conf AUDIO_CODEC "$NAUDIO_CODEC" 0
+			RTSPRESTART=1
+			echo "      <p>RTSP Audio Codec updated to $NAUDIO_CODEC</p>"
 			;;
 	esac
 fi

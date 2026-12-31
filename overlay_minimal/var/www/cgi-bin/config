@@ -215,6 +215,21 @@ case "${ENABLE_AUDIO:-0}" in
                 ;;
 esac
 
+NACPCMU=''
+NACPCMA=''
+NACL16=''
+case "${AUDIO_CODEC:-PCMU}" in
+        PCMA)
+                NACPCMA=' selected'
+                ;;
+        L16)
+                NACL16=' selected'
+                ;;
+        *)
+                NACPCMU=' selected'
+                ;;
+esac
+
 NAGAUTO=''
 NAG25=''
 NAG50=''
