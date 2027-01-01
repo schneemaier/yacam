@@ -77,6 +77,12 @@ yacam_render_nav() {
 		nav_main="<a href='/cgi-bin/config'>main</a>"
 	fi
 
+	if [ "$active" = "video" ]; then
+		nav_video="<b>Video</b>"
+	else
+		nav_video="<a href='/cgi-bin/video'>Video</a>"
+	fi
+
 	if [ "$active" = "firmware" ]; then
 		nav_fw="<b>Firmware update</b>"
 	else
@@ -95,7 +101,7 @@ yacam_render_nav() {
 		nav_scripts="<a href='/cgi-bin/scripts'>Custom scripts</a>"
 	fi
 
-	printf "      <p class='nav'>%s | %s | %s | %s</p>\n" "$nav_main" "$nav_fw" "$nav_audio" "$nav_scripts"
+	printf "      <p class='nav'>%s | %s | %s | %s | %s</p>\n" "$nav_main" "$nav_video" "$nav_fw" "$nav_audio" "$nav_scripts"
 }
 
 yacam_render_header() {
