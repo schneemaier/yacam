@@ -4,7 +4,7 @@ OTAFILE=demo_ota.128.tar
 OTATYPE=WYZ128
 
 do_reboot() {
-  sleep 5
+  sleep 8
   reboot
 }
 
@@ -167,7 +167,7 @@ while true; do
     fi
     exit 0
   else
-    echo -e "\nUpgrade finished! Rebooting in 5 seconds...."
+    echo -e "\nUpgrade finished! Rebooting in 8 seconds...."
     do_reboot </dev/null >/dev/null 2>&1 &
     exit 0
   fi

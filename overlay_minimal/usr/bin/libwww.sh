@@ -148,13 +148,14 @@ EOF
 
 yacam_stream_upgrade_log() {
 	awk '
-	BEGIN { RS = "\r|\n" }
+	BEGIN { RS = "\r|\n"; last_mode = ""; last_key = "" }
 	length($0) == 0 { next }
 	$0 ~ /^[[:space:]]*%[[:space:]]+Total[[:space:]]+%[[:space:]]+Received/ { next }
 	$0 ~ /^[[:space:]]*Dload[[:space:]]+Upload[[:space:]]+Total/ { next }
 	{
 		line = $0
 		mode = "line"
+		key = ""
 		if (NF == 12 && $1 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $5 ~ /^[0-9]+$/) {
 			if ($2 == "0" && $4 == "0") next
 			if ($1 == "100" && $11 == "--:--:--") {
@@ -164,18 +165,28 @@ yacam_stream_upgrade_log() {
 				line = "Downloading: " $1 "% (" $4 " / " $2 ") | " $7 "/s | ETA " eta
 			}
 			mode = "dl"
+			key = line
 		} else if (line ~ /^[# =-]+[0-9]+(\.[0-9]+)?%[[:space:]]*$/) {
 			mode = "dl"
-		} else if (line ~ /^[[:space:]]*Erasing blocks:/) {
+			key = line
+		} else if (line ~ /^[[:space:]]*Erasing blocks?:/) {
 			sub(/^[[:space:]]+/, "", line)
 			mode = "erase"
-		} else if (line ~ /^[[:space:]]*Writing data:/) {
+			if (match(line, /[0-9]+%/)) key = substr(line, RSTART, RLENGTH)
+		} else if (line ~ /^[[:space:]]*Writing (data|kb):/) {
 			sub(/^[[:space:]]+/, "", line)
 			mode = "write"
-		} else if (line ~ /^[[:space:]]*Verifying data:/) {
+			if (match(line, /[0-9]+%/)) key = substr(line, RSTART, RLENGTH)
+		} else if (line ~ /^[[:space:]]*Verifying (data|kb):/) {
 			sub(/^[[:space:]]+/, "", line)
 			mode = "verify"
+			if (match(line, /[0-9]+%/)) key = substr(line, RSTART, RLENGTH)
 		}
+		if (mode != "line" && mode == last_mode && key != "" && key == last_key) {
+			next
+		}
+		last_mode = mode
+		last_key = key
 		gsub(/\\/, "\\\\", line)
 		gsub(/"/, "\\\"", line)
 		gsub(/</, "\\x3c", line)
