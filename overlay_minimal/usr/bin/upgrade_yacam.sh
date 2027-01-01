@@ -70,7 +70,7 @@ MODE=`echo $1 | tr [:lower:] [:upper:]`
 
 case "$MODE" in
   GIT)
-    echo "\nDownloading updated images from GitHub..."
+    echo -e "\nDownloading updated images from GitHub..."
     #curl -fL https://github.com/schneemaier/yacam/releases/download/$GIT_TAG/$OTAFILE -o /tmp/demo_ota.tar
     GFILE=`curl -s https://api.github.com/repos/schneemaier/yacam/releases/latest | grep 'browser_' | cut -d\" -f4 | grep $OTAFILE`
     if [[ $? -ne 0 ]]; then
