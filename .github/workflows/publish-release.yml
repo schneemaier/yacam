@@ -12,10 +12,20 @@ on:
         required: true
         type: string
       publish:
-        description: 'Mark the release as published and latest after uploading assets'
+        description: 'Mark the release as published after uploading assets'
         required: true
         default: true
         type: boolean
+      prerelease:
+        description: 'Mark the published release as a pre-release (does not mark as latest)'
+        required: false
+        default: false
+        type: boolean
+      targets:
+        description: 'Space-separated targets to upload (e.g. "128 PAN", "64", or "all")'
+        required: false
+        default: 'all'
+        type: string
 
 permissions:
   contents: write
@@ -29,9 +39,16 @@ jobs:
       - name: Download firmware artifacts from build run
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGETS: ${{ inputs.targets }}
         run: |
           mkdir -p artifacts release-assets
-          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -p "yacam-firmware-*" -D artifacts
+          if [ -z "$TARGETS" ] || [ "$TARGETS" = "all" ]; then
+            gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -p "yacam-firmware-*" -D artifacts
+          else
+            for t in $TARGETS; do
+              gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -n "yacam-firmware-${t}" -D "artifacts/${t}"
+            done
+          fi
           find artifacts -type f \( -name 'demo.*.bin' -o -name 'demo_ota.*.tar' \) -exec cp {} release-assets/ \;
           ls -lh release-assets
           if [ -z "$(ls -A release-assets)" ]; then
@@ -49,5 +66,10 @@ jobs:
         if: ${{ inputs.publish }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IS_PRERELEASE: ${{ inputs.prerelease }}
         run: |
-          gh release edit "${{ inputs.tag }}" --draft=false --latest -R "${{ github.repository }}"
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            gh release edit "${{ inputs.tag }}" --draft=false --prerelease --latest=false -R "${{ github.repository }}"
+          else
+            gh release edit "${{ inputs.tag }}" --draft=false --prerelease=false --latest -R "${{ github.repository }}"
+          fi
