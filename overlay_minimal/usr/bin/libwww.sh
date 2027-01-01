@@ -115,8 +115,8 @@ EOF
 yacam_render_flash_ui_head() {
 	cat <<'EOF'
     <style>
-      .wrap{max-width:480px;margin:0 auto;min-height:calc(100vh - 16px);display:flex;flex-direction:column;}
-      #flashlog{flex:1 1 auto;min-height:220px;height:calc(100vh - 340px);max-height:70vh;overflow-y:auto;white-space:pre-wrap;word-break:break-word;background:#111;color:#d8ffd8;font-family:monospace;font-size:0.85em;padding:10px;margin:8px 0;border:1px solid #333;border-radius:0.3rem;}
+      .wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;}
+      #flashlog{height:auto;min-height:4em;max-height:70vh;max-height:max(220px, calc(100vh - 320px));overflow-y:auto;white-space:pre-wrap;word-break:break-word;background:#111;color:#d8ffd8;font-family:monospace;font-size:0.85em;line-height:1.35;padding:10px;margin:8px 0;border:1px solid #333;border-radius:0.3rem;}
     </style>
     <script>
       var flashLines = [], flashLastMode = '';
