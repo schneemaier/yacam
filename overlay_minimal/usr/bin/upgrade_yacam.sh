@@ -4,7 +4,7 @@ OTAFILE=demo_ota.128.tar
 OTATYPE=WYZ128
 
 do_reboot() {
-  sleep 5
+  sleep 8
   reboot
 }
 
@@ -42,16 +42,18 @@ if [[ $# -lt 2 ]] ; then
   echo '  WWW <FILE ON TMP>'
   exit 1
 fi
-if [[ $# -lt 3 ]] ; then
+if [ $# -lt 3 ] ; then
   read -p "Are you sure you want to flash new firmware? " -n 1 -r
   echo    # (optional) move to a new line
-  if [[ ! $REPLY =~ ^[Yy]$ ]] ; then
-    exit 1
-  fi
+  case "$REPLY" in
+    [Yy]) ;;
+    *) exit 1 ;;
+  esac
 else
-  if [[ ! $3 =~ ^[Yy]$ ]] ; then
-    exit 1
-  fi
+  case "$3" in
+    [Yy]) ;;
+    *) exit 1 ;;
+  esac
 fi
 echo -e "\nStopping services..."
 # run the services stop script
@@ -70,7 +72,7 @@ MODE=`echo $1 | tr [:lower:] [:upper:]`
 
 case "$MODE" in
   GIT)
-    echo "\nDownloading updated images from GitHub..."
+    echo -e "\nDownloading updated images from GitHub..."
     #curl -fL https://github.com/schneemaier/yacam/releases/download/$GIT_TAG/$OTAFILE -o /tmp/demo_ota.tar
     GFILE=`curl -s https://api.github.com/repos/schneemaier/yacam/releases/latest | grep 'browser_' | cut -d\" -f4 | grep $OTAFILE`
     if [[ $? -ne 0 ]]; then
@@ -158,16 +160,17 @@ while true; do
   touch /etc/upgraded.fsh
   echo -e "\nYaCAM image flashed successfully. Reboot is required.\n"
 
-  if [[ $# -lt 3 ]] ; then
+  if [ $# -lt 3 ] ; then
     read -p "Do you want to reboot? " -n 1 -r
     echo
-    if [[ $REPLY =~ ^[Yy]$ ]]
-    then
-      do_reboot </dev/null >/dev/null 2>&1 &
-    fi
+    case "$REPLY" in
+      [Yy])
+        do_reboot </dev/null >/dev/null 2>&1 &
+        ;;
+    esac
     exit 0
   else
-    echo -e "\nUpgrade finished! Rebooting in 5 seconds...."
+    echo -e "\nUpgrade finished! Rebooting in 8 seconds...."
     do_reboot </dev/null >/dev/null 2>&1 &
     exit 0
   fi

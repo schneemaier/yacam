@@ -68,7 +68,7 @@ if [ "$TB_EN" = "1" ]; then
         <div id='micHint' class='hint' style='display:none;'></div>
 EOF
 else
-	echo "        <p style='color:#666;'>Live Talkback is disabled. Enable it under <b>Audio Settings</b> on the <a href='/cgi-bin/config'>main</a> page.</p>"
+	echo "        <p style='color:#666;'>Live Talkback is disabled. Enable it under <b>Audio Settings</b> on the <a href='/cgi-bin/video'>Video</a> page.</p>"
 fi
 
 cat <<EOF
